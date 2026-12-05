@@ -1,6 +1,6 @@
 export type UILanguage = 'ar' | 'en';
 export type ThemeMode = 'light' | 'sepia' | 'dark';
-export type ReaderLayout = 'mushaf' | 'verse';
+export type ReaderLayout = 'mushaf' | 'surah_pages' | 'verse';
 export type DisplayContentMode = 'arabic' | 'translation' | 'comparison';
 export type ArabicFontFamily = 'amiri' | 'scheherazade' | 'naskh';
 export type WordPanelMode = 'simple' | 'advanced';

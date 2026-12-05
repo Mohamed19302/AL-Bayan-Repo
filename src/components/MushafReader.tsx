@@ -564,9 +564,10 @@ export function MushafReader({
 
         {/* Layout & Display switches */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] p-0.5">
+          <div className="flex flex-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] p-0.5">
             {([
               {id: 'mushaf', label: t.layoutMushaf},
+              {id: 'surah_pages', label: t.layoutSurahPages},
               {id: 'verse', label: t.layoutVerse},
             ] as const).map((item) => (
               <button
@@ -706,7 +707,19 @@ export function MushafReader({
           <span className="font-medium text-[var(--text-primary)]">
             {isAr ? `سورة ${headerSurah?.nameArabic || ''}` : `${headerSurah?.nameSimple || ''} (${headerSurah?.translatedName || ''})`}
           </span>
-          <span>{isAr ? `صفحة ${toArabicDigits(firstVisibleAyah?.p || currentPage)}` : `Page ${firstVisibleAyah?.p || currentPage}`}</span>
+          <span>
+            {settings.readerLayout === 'surah_pages' && headerSurah
+              ? headerSurah.pages[0] === headerSurah.pages[1]
+                ? isAr
+                  ? `صفحة ${toArabicDigits(headerSurah.pages[0])}`
+                  : `Page ${headerSurah.pages[0]}`
+                : isAr
+                  ? `الصفحات ${toArabicDigits(headerSurah.pages[0])} – ${toArabicDigits(headerSurah.pages[1])}`
+                  : `Pages ${headerSurah.pages[0]}–${headerSurah.pages[1]}`
+              : isAr
+                ? `صفحة ${toArabicDigits(firstVisibleAyah?.p || currentPage)}`
+                : `Page ${firstVisibleAyah?.p || currentPage}`}
+          </span>
         </div>
 
         {/* Gentle First-Use Guidance */}
@@ -752,7 +765,7 @@ export function MushafReader({
                   </div>
                 )}
 
-                {/* Flowing Traditional Mushaf Paragraph (Arabic Only in Mushaf Page mode) */}
+                {/* Flowing Traditional Mushaf Paragraph (Arabic Only in single Mushaf Page mode) */}
                 {settings.displayMode === 'arabic' && settings.readerLayout === 'mushaf' ? (
                   <div
                     dir="rtl"
@@ -794,6 +807,197 @@ export function MushafReader({
                       );
                     })}
                   </div>
+                ) : settings.readerLayout === 'surah_pages' ? (
+                  /* Stacked Mushaf Pages for the Full Surah (all pages under each other until Surah ends) */
+                  (() => {
+                    const pageGroups: Array<{page: number; juz: number; ayahs: AyahRaw[]}> = [];
+                    for (const ayah of ayahs) {
+                      const last = pageGroups[pageGroups.length - 1];
+                      if (!last || last.page !== ayah.p) {
+                        pageGroups.push({page: ayah.p, juz: ayah.j, ayahs: [ayah]});
+                      } else {
+                        last.ayahs.push(ayah);
+                      }
+                    }
+
+                    return (
+                      <div className="space-y-6">
+                        {pageGroups.map((pg) => (
+                          <div
+                            key={pg.page}
+                            data-mushaf-page={pg.page}
+                            className="rounded-xl border border-[var(--border-subtle)]/90 bg-[var(--surface-page)]/45 px-3 py-4 sm:px-6 sm:py-5"
+                          >
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)]/75 pb-2 text-[11px] font-medium text-[var(--text-secondary)]">
+                              <span>
+                                {isAr ? `الجزء ${toArabicDigits(pg.juz)}` : `Juz ${pg.juz}`}
+                              </span>
+                              <span className="rounded-md bg-[var(--surface-card)] px-2.5 py-0.5 text-[var(--accent-primary)] shadow-2xs">
+                                {isAr ? `صفحة ${toArabicDigits(pg.page)}` : `Page ${pg.page}`}
+                              </span>
+                            </div>
+
+                            {settings.displayMode === 'arabic' ? (
+                              <div
+                                dir="rtl"
+                                style={{
+                                  fontSize: `clamp(20px, 5.8vw, ${settings.arabicFontSize}px)`,
+                                  lineHeight: Math.max(settings.lineSpacing, 2.35),
+                                  wordSpacing: '0.06em',
+                                }}
+                                className={`${fontClass} ${isFullscreen ? 'text-justify' : 'text-start'} text-[var(--text-primary)]`}
+                              >
+                                {pg.ayahs.map((ayah) => {
+                                  const hlColor = highlightMap.get(ayah.k);
+                                  const isActiveAudio = activeAudioVerseKey === ayah.k;
+                                  const isSajdah = SAJDAH_VERSE_KEYS.has(ayah.k);
+                                  return (
+                                    <Fragment key={ayah.k}>
+                                      <span
+                                        data-ayah-key={ayah.k}
+                                        className={`inline rounded-md px-0.5 transition-colors ${
+                                          hlColor ? HIGHLIGHT_BG[hlColor] : ''
+                                        } ${isActiveAudio ? 'bg-[var(--accent-soft)]/70' : ''}`}
+                                      >
+                                        {renderInteractiveWords(ayah, surah)}
+                                        <button
+                                          type="button"
+                                          onClick={() => setActionVerseKey(actionVerseKey === ayah.k ? null : ayah.k)}
+                                          title={isAr ? `خيارات الآية ${ayah.n}` : `Ayah ${ayah.n} options`}
+                                          className={`mx-0.5 inline-flex items-center justify-center whitespace-nowrap rounded-full px-0.5 text-[0.62em] font-normal transition ${
+                                            bookmarkSet.has(ayah.k)
+                                              ? 'text-[var(--accent-primary)] font-bold'
+                                              : 'text-[var(--accent-gold)] hover:bg-[var(--surface-elevated)]'
+                                          }`}
+                                        >
+                                          ﴿{toArabicDigits(ayah.n)}﴾{isSajdah ? ' ۩' : ''}
+                                        </button>
+                                      </span>{' '}
+                                      {renderVerseActionsMenu(ayah, surah)}
+                                    </Fragment>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div className="divide-y divide-[var(--border-subtle)]/75">
+                                {pg.ayahs.map((ayah) => {
+                                  const hlColor = highlightMap.get(ayah.k);
+                                  const isActiveAudio = activeAudioVerseKey === ayah.k;
+                                  const isSelectedAyah = selectedAyahKey === ayah.k;
+                                  const isBookmarked = bookmarkSet.has(ayah.k);
+                                  const existingNote = noteMap.get(ayah.k);
+                                  const primaryText = primaryTranslationData?.verses[ayah.k];
+                                  const compareText = comparisonTranslationData?.verses[ayah.k];
+                                  const isSajdah = SAJDAH_VERSE_KEYS.has(ayah.k);
+
+                                  return (
+                                    <div
+                                      key={ayah.k}
+                                      data-ayah-key={ayah.k}
+                                      className={`py-4 first:pt-1 last:pb-1 rounded-lg px-2 transition-colors ${
+                                        hlColor ? HIGHLIGHT_BG[hlColor] : ''
+                                      } ${isActiveAudio ? 'bg-[var(--accent-soft)]/60' : ''} ${
+                                        isSelectedAyah && !isActiveAudio ? 'bg-[var(--surface-elevated)]/45' : ''
+                                      }`}
+                                    >
+                                      <div className="mb-2.5 flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                                        <div className="flex items-center gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => setActionVerseKey(actionVerseKey === ayah.k ? null : ayah.k)}
+                                            className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-0.5 font-mono-code font-medium text-[var(--accent-primary)] hover:bg-[var(--accent-soft)]"
+                                          >
+                                            {isAr ? `${toArabicDigits(surah.id)}:${toArabicDigits(ayah.n)}` : ayah.k}
+                                          </button>
+                                          {isSajdah && (
+                                            <span className="font-medium text-[var(--accent-gold)]">۩ {t.sajdah}</span>
+                                          )}
+                                          {isBookmarked && <Bookmark className="h-3.5 w-3.5 fill-current text-[var(--accent-primary)]" />}
+                                          {existingNote && <FileText className="h-3.5 w-3.5 text-[var(--accent-gold)]" />}
+                                        </div>
+
+                                        <div className="no-print flex items-center gap-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => onPlayFromVerse(surah.id, ayah.n)}
+                                            className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--accent-primary)]"
+                                            title={t.playVerseAudio}
+                                          >
+                                            <Play className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setActionVerseKey(actionVerseKey === ayah.k ? null : ayah.k)}
+                                            className="rounded-md px-2 py-0.5 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]"
+                                          >
+                                            •••
+                                          </button>
+                                        </div>
+                                      </div>
+
+                                      <div
+                                        dir="rtl"
+                                        style={{
+                                          fontSize: `clamp(20px, 5.8vw, ${settings.arabicFontSize}px)`,
+                                          lineHeight: Math.max(settings.lineSpacing, 2.35),
+                                          wordSpacing: '0.06em',
+                                        }}
+                                        className={`${fontClass} text-start text-[var(--text-primary)]`}
+                                      >
+                                        {renderInteractiveWords(ayah, surah)}
+                                        <span className="mx-0.5 inline-block whitespace-nowrap text-[0.65em] text-[var(--accent-gold)]">
+                                          ﴿{toArabicDigits(ayah.n)}﴾
+                                        </span>
+                                      </div>
+
+                                      <div
+                                        className={`mt-3 grid gap-3 ${
+                                          settings.displayMode === 'comparison' ? 'md:grid-cols-2' : 'grid-cols-1'
+                                        }`}
+                                      >
+                                        {primaryText && (
+                                          <div
+                                            dir={primaryTranslationData?.language === 'ar' ? 'rtl' : 'ltr'}
+                                            style={{fontSize: `${settings.translationFontSize}px`}}
+                                            className="leading-relaxed text-[var(--text-secondary)]"
+                                          >
+                                            <span className="mb-1 block text-[11px] font-medium text-[var(--accent-primary)]">
+                                              {primaryTranslationData?.name}
+                                            </span>
+                                            {primaryText}
+                                          </div>
+                                        )}
+                                        {settings.displayMode === 'comparison' && compareText && (
+                                          <div
+                                            dir={comparisonTranslationData?.language === 'ar' ? 'rtl' : 'ltr'}
+                                            style={{fontSize: `${settings.translationFontSize}px`}}
+                                            className="border-t border-[var(--border-subtle)]/60 pt-2 leading-relaxed text-[var(--text-secondary)] md:border-t-0 md:border-s md:ps-4 md:pt-0"
+                                          >
+                                            <span className="mb-1 block text-[11px] font-medium text-[var(--accent-gold)]">
+                                              {comparisonTranslationData?.name}
+                                            </span>
+                                            {compareText}
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      {existingNote && editingNoteKey !== ayah.k && (
+                                        <div className="mt-2.5 rounded-lg bg-[var(--surface-elevated)]/65 px-3 py-2 text-xs text-[var(--text-secondary)]">
+                                          <strong className="text-[var(--text-primary)]">{t.note}:</strong> {existingNote}
+                                        </div>
+                                      )}
+
+                                      {renderVerseActionsMenu(ayah, surah)}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()
                 ) : (
                   /* Structured Verse Study or Arabic + Translation / Side-by-Side */
                   <div className="divide-y divide-[var(--border-subtle)]/75">

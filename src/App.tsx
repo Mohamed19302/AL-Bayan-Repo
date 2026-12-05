@@ -332,10 +332,22 @@ export default function App() {
         lastActiveDate: new Date().toISOString().slice(0, 10),
       }));
       const scrollBehavior = settings.reduceMotion ? 'auto' : 'smooth';
-      quranWorkspaceRef.current?.scrollTo({top: 0, behavior: scrollBehavior});
-      window.scrollTo({top: 0, behavior: scrollBehavior});
+      if (settings.readerLayout === 'surah_pages') {
+        window.setTimeout(() => {
+          const el = document.querySelector(`[data-mushaf-page="${clamped}"]`);
+          if (el) {
+            el.scrollIntoView({behavior: scrollBehavior, block: 'start'});
+          } else {
+            quranWorkspaceRef.current?.scrollTo({top: 0, behavior: scrollBehavior});
+            window.scrollTo({top: 0, behavior: scrollBehavior});
+          }
+        }, 60);
+      } else {
+        quranWorkspaceRef.current?.scrollTo({top: 0, behavior: scrollBehavior});
+        window.scrollTo({top: 0, behavior: scrollBehavior});
+      }
     },
-    [uthmani, settings.reduceMotion],
+    [uthmani, settings.reduceMotion, settings.readerLayout],
   );
 
   const navigateToWordId = useCallback(
