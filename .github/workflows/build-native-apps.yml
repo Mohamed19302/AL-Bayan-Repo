@@ -1,0 +1,61 @@
+name: Build Native Apps (Windows .exe & Android .apk)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build Web Bundle
+        run: |
+          npm install
+          npm run build
+      - name: Package Windows .exe (NSIS + Portable)
+        run: |
+          npm --prefix packaging/electron install
+          npm --prefix packaging/electron run build:win
+      - name: Upload Windows .exe Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Al-Bayan-Quran-Windows-exe
+          path: release/windows/*.exe
+
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Build Web Bundle
+        run: |
+          npm install
+          npm run build
+      - name: Generate Capacitor Android Project & Build APK
+        working-directory: packaging/capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap add android
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Al-Bayan-Quran-Android-apk
+          path: packaging/capacitor/android/app/build/outputs/apk/debug/*.apk

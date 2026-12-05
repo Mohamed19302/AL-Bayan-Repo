@@ -496,7 +496,7 @@ export function MushafReader({
   const headerHizbQuarter = firstVisibleAyah ? metadata.hizbQuarters.find((hq) => hq.quarter === firstVisibleAyah.hq) : null;
 
   return (
-    <div ref={readerContainerRef} className="mx-auto w-full max-w-[920px] pb-24">
+    <div ref={readerContainerRef} className="mx-auto w-full max-w-[920px] pb-36 sm:pb-24">
       {/* Compact Quiet Reading Controls Ribbon */}
       <div
         className={`no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 py-2 text-xs backdrop-blur ${
@@ -651,9 +651,15 @@ export function MushafReader({
       {/* Hover Tooltip Preview on Desktop */}
       {hoverPreview && settings.hoverPreviewWords && (
         <div
-          style={{left: hoverPreview.x, top: Math.max(12, hoverPreview.y - 10)}}
+          style={{
+            left:
+              typeof window !== 'undefined'
+                ? Math.max(110, Math.min(window.innerWidth - 110, hoverPreview.x))
+                : hoverPreview.x,
+            top: Math.max(12, hoverPreview.y - 10),
+          }}
           dir={wordExplainLang === 'ar' ? 'rtl' : 'ltr'}
-          className="pointer-events-none fixed z-50 max-w-xs -translate-x-1/2 -translate-y-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1.5 text-center shadow-lg"
+          className="pointer-events-none fixed z-50 hidden max-w-xs -translate-x-1/2 -translate-y-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1.5 text-center shadow-lg md:block"
         >
           <div className="font-quran-amiri text-lg text-[var(--accent-primary)]">{hoverPreview.word.ar}</div>
           <div className="text-[11px] leading-snug text-[var(--text-secondary)]">
@@ -678,9 +684,9 @@ export function MushafReader({
       )}
 
       {/* Main Sacred Mushaf Sheet */}
-      <article className="mushaf-frame mushaf-double-rule rounded-2xl px-5 py-6 sm:px-10 sm:py-9">
+      <article className="mushaf-frame mushaf-double-rule rounded-2xl px-3.5 py-5 sm:px-10 sm:py-9">
         {/* Mushaf Top Folio Info */}
-        <div className="mb-5 flex items-center justify-between border-b border-[var(--border-subtle)] pb-3 text-xs text-[var(--text-secondary)]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-1.5 border-b border-[var(--border-subtle)] pb-3 text-[11px] text-[var(--text-secondary)] sm:mb-5 sm:text-xs">
           <span>
             {isAr
               ? `الجزء ${toArabicDigits(headerJuz)}${headerHizbQuarter ? ` · الحزب ${toArabicDigits(headerHizbQuarter.hizb)}` : ''}`
@@ -704,8 +710,8 @@ export function MushafReader({
             return (
               <section key={surah.id} className="space-y-5">
                 {startsAtVerseOne && (
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)]/70 px-4 py-3 text-center">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)]/70 px-3 py-2.5 text-center sm:px-4 sm:py-3">
+                    <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--text-secondary)] sm:justify-between">
                       <span>
                         {isAr
                           ? `${surah.revelationPlace === 'makkah' ? t.makkah : t.madinah} · ${toArabicDigits(surah.versesCount)} ${t.versesCount}`
@@ -740,7 +746,7 @@ export function MushafReader({
                   <div
                     dir="rtl"
                     style={{
-                      fontSize: `${settings.arabicFontSize}px`,
+                      fontSize: `clamp(20px, 5.8vw, ${settings.arabicFontSize}px)`,
                       lineHeight: Math.max(settings.lineSpacing, 2.2),
                       wordSpacing: '0.04em',
                     }}
@@ -839,7 +845,7 @@ export function MushafReader({
                           <div
                             dir="rtl"
                             style={{
-                              fontSize: `${settings.arabicFontSize}px`,
+                              fontSize: `clamp(20px, 5.8vw, ${settings.arabicFontSize}px)`,
                               lineHeight: Math.max(settings.lineSpacing, 2.2),
                               wordSpacing: '0.04em',
                             }}

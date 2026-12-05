@@ -166,9 +166,9 @@ export function SavedAndLearnView({
   const masteredRootsCount = Object.values(studyProgress.vocabMasteredRoots).filter((v) => v.correct > 0).length;
 
   return (
-    <div className="mx-auto max-w-[960px] space-y-5 pb-28">
+    <div className="mx-auto max-w-[960px] space-y-5 pb-36 sm:pb-28">
       {/* Sub-navigation */}
-      <div className="flex flex-wrap gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2 text-xs font-medium">
+      <div className="flex flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2 text-xs font-medium sm:flex-wrap">
         {([
           {id: 'bookmarks', label: t.savedBookmarks, icon: Bookmark},
           {id: 'words', label: `${t.savedWordsTab} (${savedWords.length})`, icon: BookOpen},
@@ -182,13 +182,13 @@ export function SavedAndLearnView({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-2 transition ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 transition ${
                 tab === item.id
                   ? 'bg-[var(--accent-primary)] text-white'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-3.5 w-3.5 shrink-0" />
               <span>{item.label}</span>
             </button>
           );
@@ -385,10 +385,10 @@ export function SavedAndLearnView({
 
       {/* Tab 3: Memorization Mode Studio */}
       {tab === 'memorize' && (
-        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 space-y-4">
+        <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 sm:p-5">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-            <div className="flex flex-wrap items-end gap-3 text-xs">
-              <div>
+            <div className="flex w-full flex-wrap items-end gap-3 text-xs sm:w-auto">
+              <div className="min-w-0 flex-1 sm:flex-initial">
                 <label className="mb-1 block text-[var(--text-secondary)]">{t.surah}</label>
                 <select
                   value={memSurahId}
@@ -400,7 +400,7 @@ export function SavedAndLearnView({
                     setMemEnd(Math.min(10, sMeta?.versesCount || 7));
                     setMemRevealed({});
                   }}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3 py-2 text-sm"
+                  className="w-full max-w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3 py-2 text-sm sm:w-auto"
                 >
                   {metadata.surahs.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -433,7 +433,7 @@ export function SavedAndLearnView({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => onPlayRange(memSurahId, memStart, memEnd)}
@@ -616,9 +616,9 @@ export function SavedAndLearnView({
               />
             </div>
 
-            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
               <div className="flex items-center gap-2">
-                <Bell className="h-4 w-4 text-[var(--accent-gold)]" />
+                <Bell className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
                 <span>{t.reminderToggle}</span>
               </div>
               <div className="flex items-center gap-2">

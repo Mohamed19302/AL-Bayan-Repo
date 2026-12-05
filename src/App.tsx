@@ -24,6 +24,7 @@ import {AudioPlayerBar} from './components/AudioPlayerBar';
 import {IslamicStarLogo} from './components/IslamicStarLogo';
 import {MushafReader} from './components/MushafReader';
 import {NavigationDrawer} from './components/NavigationDrawer';
+import {OfflineIndicator} from './components/PWAInstallButton';
 import {SavedAndLearnView} from './components/SavedAndLearnView';
 import {SearchView} from './components/SearchView';
 import {SettingsModal} from './components/SettingsModal';
@@ -94,29 +95,6 @@ export default function App() {
   const [isCssFullscreen, setIsCssFullscreen] = useState(false);
   const [audioBarVisible, setAudioBarVisible] = useState(true);
   const isFullscreen = isNativeFullscreen || isCssFullscreen;
-
-  // PWA Install Prompt
-  const deferredPromptRef = useRef<any>(null);
-  const [canInstallPwa, setCanInstallPwa] = useState(false);
-
-  useEffect(() => {
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      deferredPromptRef.current = e;
-      setCanInstallPwa(true);
-    };
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-  }, []);
-
-  const handleInstallPwa = async () => {
-    const promptEvt = deferredPromptRef.current;
-    if (!promptEvt) return;
-    promptEvt.prompt();
-    await promptEvt.userChoice.catch(() => undefined);
-    deferredPromptRef.current = null;
-    setCanInstallPwa(false);
-  };
 
   // Load persisted user preferences & core Quran corpus immediately
   useEffect(() => {
@@ -600,7 +578,9 @@ export default function App() {
         </div>
       )}
 
-      <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
+      <OfflineIndicator language={settings.language} />
+
+      <main className="mx-auto max-w-[1440px] px-2.5 py-3.5 sm:px-6 sm:py-5">
         {activeSection === 'quran' && (
           <div
             ref={quranWorkspaceRef}
@@ -757,8 +737,6 @@ export default function App() {
             currentSurahId={currentSurahId}
             activeReciterId={audioState.reciterId}
             playlists={playlists}
-            canInstallPwa={canInstallPwa}
-            onInstallPwa={handleInstallPwa}
             onSelectReciter={(id) => {
               setReciter(id);
               setSettings((prev) => ({...prev, defaultReciterId: id}));

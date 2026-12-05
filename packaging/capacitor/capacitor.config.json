@@ -1,0 +1,11 @@
+{
+  "appId": "com.albayan.quran",
+  "appName": "Al-Bayan Quran",
+  "webDir": "../../dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

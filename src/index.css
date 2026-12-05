@@ -150,8 +150,15 @@
   overflow-y: auto !important;
   overscroll-behavior: contain;
   background-color: var(--surface-page);
-  padding: 1.25rem 1.25rem 6.5rem;
+  padding: 0.75rem 0.625rem 8.5rem;
   -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 640px) {
+  .mushaf-fullscreen-active,
+  .mushaf-fullscreen-container:fullscreen {
+    padding: 1.25rem 1.25rem 6.5rem;
+  }
 }
 
 @media print {

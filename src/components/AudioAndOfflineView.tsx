@@ -4,6 +4,7 @@ import {
   HardDrive,
   Headphones,
   ListMusic,
+  Monitor,
   Pause,
   Play,
   Plus,
@@ -25,6 +26,7 @@ import {
 } from '../lib/offlineDb';
 import {loadSurahWords, loadTranslation, RECITERS, TRANSLATION_CATALOG} from '../lib/quranData';
 import {toArabicDigits} from '../lib/arabic';
+import {PWAInstallButton} from './PWAInstallButton';
 
 interface AudioAndOfflineViewProps {
   language: UILanguage;
@@ -32,8 +34,6 @@ interface AudioAndOfflineViewProps {
   currentSurahId: number;
   activeReciterId: number;
   playlists: AudioPlaylist[];
-  canInstallPwa: boolean;
-  onInstallPwa: () => void;
   onSelectReciter: (reciterId: number) => void;
   onPlaySurah: (surahId: number, reciterId?: number) => void;
   onPlayRange: (surahId: number, startAyah: number, endAyah: number) => void;
@@ -46,8 +46,6 @@ export function AudioAndOfflineView({
   currentSurahId,
   activeReciterId,
   playlists,
-  canInstallPwa,
-  onInstallPwa,
   onSelectReciter,
   onPlaySurah,
   onPlayRange,
@@ -155,32 +153,59 @@ export function AudioAndOfflineView({
   };
 
   return (
-    <div className="mx-auto max-w-[960px] space-y-6 pb-28">
-      {/* PWA Install Callout if installable */}
-      {canInstallPwa && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4">
-          <div className="flex items-center gap-3">
-            <Smartphone className="h-5 w-5 text-[var(--accent-primary)]" />
-            <div>
+    <div className="mx-auto max-w-[960px] space-y-5 pb-36 sm:space-y-6 sm:pb-28">
+      {/* Install on Desktop & Mobile (PWA + Native Build Configs) */}
+      <section className="rounded-2xl border border-[var(--accent-primary)]/35 bg-[var(--accent-soft)]/70 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-white">
+              <Smartphone className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
               <div className="text-sm font-semibold text-[var(--text-primary)]">{t.installApp}</div>
-              <div className="text-xs text-[var(--text-secondary)]">
-                {isAr ? 'استخدم المصحف والتفسير والتلاوات المحمّلة دون إنترنت.' : 'Read the Mushaf, word tafsir, and cached audio directly offline.'}
-              </div>
+              <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                {isAr
+                  ? 'ثبّت التطبيق مباشرةً على الكمبيوتر (Windows / Mac) أو الهاتف (Android / iOS) كبرنامج مستقل يعمل دون إنترنت.'
+                  : 'Install directly onto Windows/Mac desktop or Android/iOS phones as a standalone offline app.'}
+              </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onInstallPwa}
-            className="rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-medium text-white"
-          >
-            {isAr ? 'تثبيت الآن' : 'Install Now'}
-          </button>
+          <PWAInstallButton language={language} />
         </div>
-      )}
+
+        <div className="mt-3 grid gap-2 border-t border-[var(--accent-primary)]/20 pt-3 text-xs text-[var(--text-secondary)] sm:grid-cols-2">
+          <div className="flex items-start gap-2 rounded-xl bg-[var(--surface-card)]/80 p-2.5">
+            <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
+            <div>
+              <div className="font-semibold text-[var(--text-primary)]">
+                {isAr ? 'تثبيت فوري على Windows / Chrome / Edge' : 'Windows Desktop App (.exe / PWA)'}
+              </div>
+              <p className="mt-0.5 text-[11px] leading-relaxed">
+                {isAr
+                  ? 'اضغط زر «تثبيت» أعلاه أو أيقونة التثبيت في شريط المتصفح. ولتصدير ملف .exe مستقل، استخدم مجلد packaging/electron.'
+                  : 'Click Install above or browser address bar icon. For a standalone NSIS .exe installer, build from packaging/electron.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-2 rounded-xl bg-[var(--surface-card)]/80 p-2.5">
+            <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
+            <div>
+              <div className="font-semibold text-[var(--text-primary)]">
+                {isAr ? 'تثبيت فوري على Android / iPhone' : 'Android & iOS App (.apk / PWA)'}
+              </div>
+              <p className="mt-0.5 text-[11px] leading-relaxed">
+                {isAr
+                  ? 'على أندرويد اختر «تثبيت التطبيق» من Chrome، وعلى آيفون اختر «إضافة إلى الشاشة الرئيسية». وملفات APK جاهزة في packaging/capacitor.'
+                  : 'Install from Chrome on Android or Safari Add to Home Screen on iOS. Capacitor Android .apk config is ready in packaging/capacitor.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Reciters & Playlists */}
       <div className="grid gap-5 md:grid-cols-2">
-        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 space-y-3">
+        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 sm:p-5 space-y-3">
           <h2 className="flex items-center gap-2 font-display text-base font-semibold">
             <Headphones className="h-4 w-4 text-[var(--accent-primary)]" />
             <span>{t.reciterLabel}</span>
@@ -217,18 +242,18 @@ export function AudioAndOfflineView({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 space-y-3">
+        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 sm:p-5 space-y-3">
           <h2 className="flex items-center gap-2 font-display text-base font-semibold">
             <ListMusic className="h-4 w-4 text-[var(--accent-gold)]" />
             <span>{t.playlistsTitle}</span>
           </h2>
-          <form onSubmit={handleCreatePlaylist} className="flex gap-2">
+          <form onSubmit={handleCreatePlaylist} className="flex flex-wrap gap-2 sm:flex-nowrap">
             <input
               type="text"
               value={newPlaylistName}
               onChange={(e) => setNewPlaylistName(e.target.value)}
               placeholder={isAr ? 'اسم القائمة (تحفظ السورة الحالية)...' : 'Playlist name (adds current Surah)...'}
-              className="flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3 py-1.5 text-xs focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3 py-1.5 text-xs focus:outline-none"
             />
             <button
               type="submit"
@@ -281,7 +306,7 @@ export function AudioAndOfflineView({
       </div>
 
       {/* Offline Download Manager */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 space-y-5">
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 sm:p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
           <div className="flex items-center gap-2">
             <HardDrive className="h-5 w-5 text-[var(--accent-primary)]" />
@@ -433,11 +458,11 @@ export function AudioAndOfflineView({
             <h3 className="text-xs font-semibold text-[var(--text-secondary)] uppercase">
               {isAr ? 'تحميل تلاوة سورة للاستماع دون اتصال' : 'Offline Audio Downloads'}
             </h3>
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex w-full flex-wrap items-center gap-2 text-xs sm:w-auto">
               <select
                 value={audioSurahPick}
                 onChange={(e) => setAudioSurahPick(Number(e.target.value))}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-2.5 py-1.5"
+                className="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-2.5 py-1.5 sm:flex-none"
               >
                 {metadata.surahs.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -449,7 +474,7 @@ export function AudioAndOfflineView({
                 type="button"
                 disabled={audioDownloading}
                 onClick={handleDownloadAudioChapter}
-                className="flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 font-medium text-white disabled:opacity-50"
+                className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 font-medium text-white disabled:opacity-50"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>{audioDownloading ? '...' : isAr ? 'تحميل التلاوة' : 'Download Audio'}</span>

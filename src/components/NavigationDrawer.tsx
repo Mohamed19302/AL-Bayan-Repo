@@ -81,8 +81,8 @@ export function NavigationDrawer({
           isAr ? 'border-l' : 'border-r'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-4">
-          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">{t.navIndex}</h2>
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3 sm:px-5 sm:py-4">
+          <h2 className="font-display text-base font-semibold text-[var(--text-primary)] sm:text-lg">{t.navIndex}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -94,7 +94,7 @@ export function NavigationDrawer({
         </div>
 
         {/* Sub-tabs */}
-        <div className="grid grid-cols-5 border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)]/60 text-xs font-medium">
+        <div className="grid grid-cols-5 border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)]/60 text-[11px] font-medium sm:text-xs">
           {[
             {id: 'surahs' as const, label: isAr ? 'السور' : 'Surahs'},
             {id: 'juz' as const, label: isAr ? 'الأجزاء' : 'Juz'},
@@ -106,9 +106,9 @@ export function NavigationDrawer({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`border-b-2 py-2.5 text-center transition-colors ${
+              className={`border-b-2 px-1 py-2.5 text-center transition-colors ${
                 tab === item.id
-                  ? 'border-[var(--accent-primary)] text-[var(--accent-primary)] font-semibold'
+                  ? 'border-[var(--accent-primary)] font-semibold text-[var(--accent-primary)]'
                   : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >

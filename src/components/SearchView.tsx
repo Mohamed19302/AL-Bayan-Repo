@@ -183,8 +183,8 @@ export function SearchView({
   }, [query]);
 
   return (
-    <div className="mx-auto max-w-[920px] space-y-6 pb-28">
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-xs">
+    <div className="mx-auto max-w-[920px] space-y-5 pb-36 sm:space-y-6 sm:pb-28">
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-xs sm:p-5">
         <div className="relative">
           <Search className="pointer-events-none absolute top-3.5 start-3.5 h-5 w-5 text-[var(--text-secondary)]" />
           <input

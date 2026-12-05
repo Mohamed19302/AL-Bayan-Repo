@@ -65,6 +65,7 @@ export function AudioPlayerBar({
 
   const [startSurahId, setStartSurahId] = useState(currentSurahId || 1);
   const [startAyahNum, setStartAyahNum] = useState(1);
+  const [startPickerOpen, setStartPickerOpen] = useState(false);
 
   useEffect(() => {
     const activeKey = audioState.activeVerseKey || selectedAyahKey;
@@ -105,15 +106,15 @@ export function AudioPlayerBar({
           : t.repeatOff;
 
   return (
-    <footer className="no-print fixed inset-x-0 bottom-0 z-[70] border-t border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-4 py-2 backdrop-blur">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5">
+    <footer className="no-print fixed inset-x-0 bottom-0 z-[70] border-t border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-4">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 sm:gap-2.5">
         {/* Track Info + Reciter Selector */}
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={onPrevVerse}
-              className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]"
+              className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] sm:p-1.5"
               aria-label="Previous Ayah"
             >
               {isAr ? <SkipForward className="h-4 w-4" /> : <SkipBack className="h-4 w-4" />}
@@ -122,7 +123,7 @@ export function AudioPlayerBar({
               type="button"
               onClick={onTogglePlay}
               disabled={audioState.isLoading}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white shadow-sm hover:opacity-95 disabled:opacity-50"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white shadow-sm hover:opacity-95 disabled:opacity-50 sm:h-9 sm:w-9"
               aria-label={audioState.isPlaying ? 'Pause' : 'Play'}
             >
               {audioState.isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -130,7 +131,7 @@ export function AudioPlayerBar({
             <button
               type="button"
               onClick={onNextVerse}
-              className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]"
+              className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] sm:p-1.5"
               aria-label="Next Ayah"
             >
               {isAr ? <SkipBack className="h-4 w-4" /> : <SkipForward className="h-4 w-4" />}
@@ -139,7 +140,7 @@ export function AudioPlayerBar({
               <button
                 type="button"
                 onClick={onStop}
-                className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]"
+                className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] sm:p-1.5"
                 aria-label="Stop"
               >
                 <Square className="h-3.5 w-3.5" />
@@ -147,21 +148,21 @@ export function AudioPlayerBar({
             )}
           </div>
 
-          <div className="min-w-0">
-            <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[11px] font-semibold text-[var(--text-primary)] sm:text-xs">
               {surahMeta ? (isAr ? `سورة ${surahMeta.nameArabic}` : surahMeta.nameSimple) : ''}
               {audioState.activeVerseKey ? ` · ${audioState.activeVerseKey}` : ''}
             </div>
-            <div className="mt-1 flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-2 py-0.5">
-              <Headphones className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" />
-              <span className="hidden sm:inline text-[11px] font-medium text-[var(--text-secondary)]">
+            <div className="mt-0.5 flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-1.5 py-0.5 sm:mt-1 sm:gap-1.5 sm:px-2">
+              <Headphones className="h-3 w-3 shrink-0 text-[var(--accent-primary)] sm:h-3.5 sm:w-3.5" />
+              <span className="hidden text-[11px] font-medium text-[var(--text-secondary)] sm:inline">
                 {t.reciterLabel}:
               </span>
               <select
                 value={audioState.reciterId}
                 onChange={(e) => onChangeReciter(Number(e.target.value))}
                 aria-label={t.reciterLabel}
-                className="max-w-[180px] sm:max-w-[230px] truncate bg-transparent text-[11px] font-medium text-[var(--text-primary)] focus:outline-none"
+                className="w-full max-w-[135px] truncate bg-transparent text-[11px] font-medium text-[var(--text-primary)] focus:outline-none sm:max-w-[230px]"
               >
                 {RECITERS.map((r) => (
                   <option key={r.id} value={r.id} className="bg-[var(--surface-card)] text-[var(--text-primary)]">
@@ -174,7 +175,7 @@ export function AudioPlayerBar({
         </div>
 
         {/* Scrubber */}
-        <div className="flex flex-1 items-center gap-2 min-w-[160px] max-w-sm">
+        <div className="order-3 flex w-full items-center gap-2 sm:order-none sm:min-w-[140px] sm:max-w-sm sm:flex-1">
           <span className="font-mono-code text-[11px] text-[var(--text-secondary)]">
             {formatTime(audioState.currentTimeSec)}
           </span>
@@ -192,17 +193,20 @@ export function AudioPlayerBar({
           </span>
         </div>
 
-        {/* Direct Start Position Picker (Surah + Ayah) */}
+        {/* Direct Start Position Picker (Desktop inline + Mobile toggle) */}
         {metadata && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
               const clampedAyah = Math.max(1, Math.min(maxPickerAyah, startAyahNum || 1));
               onPlayFromVerse(startSurahId, clampedAyah);
+              setStartPickerOpen(false);
             }}
-            className="hidden lg:flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-2 py-1 text-[11px]"
+            className={`${
+              startPickerOpen ? 'order-4 flex w-full justify-between' : 'hidden'
+            } items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-2 py-1 text-[11px] lg:order-none lg:flex lg:w-auto`}
           >
-            <span className="text-[var(--text-secondary)]">{isAr ? 'ابدأ من:' : 'Start:'}</span>
+            <span className="shrink-0 text-[var(--text-secondary)]">{isAr ? 'ابدأ من:' : 'Start:'}</span>
             <select
               value={startSurahId}
               onChange={(e) => {
@@ -210,7 +214,7 @@ export function AudioPlayerBar({
                 setStartAyahNum(1);
               }}
               aria-label={isAr ? 'سورة البداية' : 'Starting Surah'}
-              className="max-w-[110px] bg-transparent font-medium text-[var(--text-primary)] focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent font-medium text-[var(--text-primary)] focus:outline-none lg:max-w-[115px] lg:flex-none"
             >
               {metadata.surahs.map((s) => (
                 <option key={s.id} value={s.id} className="bg-[var(--surface-card)] text-[var(--text-primary)]">
@@ -225,11 +229,11 @@ export function AudioPlayerBar({
               value={startAyahNum}
               onChange={(e) => setStartAyahNum(Number(e.target.value))}
               aria-label={isAr ? 'رقم الآية' : 'Starting Ayah'}
-              className="w-12 rounded border border-[var(--border-subtle)] bg-[var(--surface-card)] px-1 py-0.5 text-center font-mono-code text-[11px] text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+              className="w-12 shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--surface-card)] px-1 py-0.5 text-center font-mono-code text-[11px] text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
             <button
               type="submit"
-              className="flex items-center gap-0.5 rounded bg-[var(--accent-primary)] px-2 py-0.5 font-medium text-white hover:opacity-95"
+              className="flex shrink-0 items-center gap-0.5 rounded bg-[var(--accent-primary)] px-2 py-0.5 font-medium text-white hover:opacity-95"
               title={t.playVerseAudio}
             >
               <Play className="h-3 w-3" />
@@ -237,12 +241,27 @@ export function AudioPlayerBar({
           </form>
         )}
 
-        {/* Speed, Repeat, Sleep Timer */}
-        <div className="flex items-center gap-1.5 text-xs">
+        {/* Speed, Repeat, Sleep Timer & Close */}
+        <div className="flex shrink-0 items-center gap-1 text-xs sm:gap-1.5">
+          {metadata && (
+            <button
+              type="button"
+              onClick={() => setStartPickerOpen((v) => !v)}
+              className={`rounded-lg border px-2 py-1 text-[11px] lg:hidden ${
+                startPickerOpen
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                  : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
+              }`}
+              title={isAr ? 'اختيار موضع البدء' : 'Pick start verse'}
+            >
+              {isAr ? 'موضع' : 'Go'}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={cycleSpeed}
-            className="rounded-lg border border-[var(--border-subtle)] px-2 py-1 font-mono-code text-[11px] hover:bg-[var(--surface-elevated)]"
+            className="rounded-lg border border-[var(--border-subtle)] px-1.5 py-1 font-mono-code text-[11px] hover:bg-[var(--surface-elevated)] sm:px-2"
             title={t.speedLabel}
           >
             {audioState.playbackRate}x
@@ -251,22 +270,22 @@ export function AudioPlayerBar({
           <button
             type="button"
             onClick={cycleRepeat}
-            className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] ${
+            className={`flex items-center gap-1 rounded-lg border px-1.5 py-1 text-[11px] sm:px-2 ${
               audioState.repeatMode !== 'off'
                 ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
                 : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
             }`}
             title={t.repeatLabel}
           >
-            <Repeat className="h-3 w-3" />
-            <span>{repeatLabel}</span>
+            <Repeat className="h-3 w-3 shrink-0" />
+            <span className="hidden xs:inline sm:inline">{repeatLabel}</span>
           </button>
 
           <select
             value={audioState.sleepTimerMinutes}
             onChange={(e) => onChangeSleepTimer(Number(e.target.value))}
             aria-label={t.sleepTimer}
-            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1 text-[11px] text-[var(--text-secondary)]"
+            className="hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1 text-[11px] text-[var(--text-secondary)] sm:inline-block"
           >
             <option value={0}>{isAr ? 'المؤقت: إيقاف' : 'Sleep: Off'}</option>
             <option value={15}>15m</option>
@@ -285,7 +304,7 @@ export function AudioPlayerBar({
           <button
             type="button"
             onClick={onClose}
-            className="ms-1 flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]"
+            className="ms-0.5 flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)] sm:ms-1"
             aria-label={t.hideAudioBar}
             title={t.hideAudioBar}
           >

@@ -342,10 +342,11 @@ export function WordTafsirPanel({
     <>
       <aside
         aria-label={t.wordSelectedLabel}
-        className="no-print fixed inset-x-0 bottom-0 z-[65] max-h-[82vh] overflow-y-auto rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-2xl lg:sticky lg:top-[16px] lg:inset-auto lg:h-[calc(100vh-80px)] lg:max-h-none lg:w-[440px] lg:shrink-0 lg:rounded-2xl lg:border"
+        className="no-print fixed inset-x-0 bottom-0 z-[75] max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-2xl lg:sticky lg:top-[16px] lg:inset-auto lg:h-[calc(100vh-80px)] lg:max-h-none lg:w-[440px] lg:shrink-0 lg:rounded-2xl lg:border"
       >
         {/* Sticky Panel Header with Word Identity & Simple/Advanced Mode Toggle */}
-        <div className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-5 py-4 backdrop-blur">
+        <div className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-4 py-3 backdrop-blur sm:px-5 sm:py-4">
+          <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[var(--border-subtle)] lg:hidden" aria-hidden="true" />
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
@@ -470,7 +471,7 @@ export function WordTafsirPanel({
         </div>
 
         {/* Body Content */}
-        <div className="space-y-5 p-5 text-sm">
+        <div className="space-y-5 p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm sm:p-5">
           {/* SIMPLE MODE (and Steps 1–3 of Advanced Mode) */}
           <section className="space-y-2">
             <h3 className="text-xs font-semibold tracking-wide text-[var(--accent-primary)] uppercase">
@@ -577,7 +578,7 @@ export function WordTafsirPanel({
 
                 {grammarOpen && (
                   <div className="mt-3 space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)] p-3.5 text-xs">
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <div>
                         <span className="text-[var(--text-secondary)]">{t.wordType}:</span>{' '}
                         <strong className="text-[var(--text-primary)]">{decodedMorph.wordType}</strong>
