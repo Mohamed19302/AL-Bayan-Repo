@@ -1,0 +1,957 @@
+import {
+  Bookmark,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
+  Copy,
+  Eye,
+  EyeOff,
+  FileText,
+  Headphones,
+  Image as ImageIcon,
+  Maximize2,
+  Minimize2,
+  Play,
+} from 'lucide-react';
+import {Fragment, useEffect, useMemo, useRef, useState} from 'react';
+import type {
+  AppSettings,
+  AyahRaw,
+  BookmarkItem,
+  CuratedTafsirEntry,
+  HighlightColor,
+  HighlightItem,
+  NoteItem,
+  QuranMetadata,
+  QuranUthmaniDataset,
+  QuranWord,
+  SurahMeta,
+  SurahWordsMap,
+  TranslationDataset,
+  UILanguage,
+} from '../types/quran';
+import {SAJDAH_VERSE_KEYS, stripLeadingBismillah, toArabicDigits} from '../lib/arabic';
+import {buildArabicWordExplanation} from '../lib/arabicWordExplainer';
+import {UI_COPY} from '../lib/i18n';
+import {decodeWordMorphology} from '../lib/morphology';
+import {generateVerseShareCardPng} from '../lib/shareCard';
+
+interface MushafReaderProps {
+  settings: AppSettings;
+  wordExplainLang: UILanguage;
+  uthmani: QuranUthmaniDataset;
+  metadata: QuranMetadata;
+  currentSurahId: number;
+  currentPage: number;
+  selectedAyahKey: string | null;
+  selectedWordId: string | null;
+  activeAudioVerseKey: string | null;
+  activeAudioWordId: string | null;
+  surahWordsCache: Record<number, SurahWordsMap>;
+  primaryTranslationData: TranslationDataset | null;
+  comparisonTranslationData: TranslationDataset | null;
+  arabicMuyassarData: TranslationDataset | null;
+  curatedAr: Record<string, CuratedTafsirEntry>;
+  rootMeaningsAr: Record<string, string>;
+  bookmarks: BookmarkItem[];
+  highlights: HighlightItem[];
+  notes: NoteItem[];
+  memorizedVerses: Record<string, string>;
+  memorizationMode: boolean;
+  onToggleMemorizationMode: () => void;
+  onToggleMemorizedVerse: (verseKey: string) => void;
+  onSelectWord: (word: QuranWord, ayah: AyahRaw, surah: SurahMeta) => void;
+  onChangePage: (page: number) => void;
+  onChangeSurah: (surahId: number, ayahNum?: number) => void;
+  onUpdateSettings: (partial: Partial<AppSettings>) => void;
+  onToggleBookmark: (ayah: AyahRaw, surahId: number) => void;
+  onSetHighlight: (verseKey: string, color: HighlightColor | null) => void;
+  onSaveNote: (verseKey: string, text: string) => void;
+  onPlayFromVerse: (surahId: number, ayahNum: number) => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
+  audioBarVisible?: boolean;
+  onToggleAudioBar?: () => void;
+}
+
+const HIGHLIGHT_BG: Record<HighlightColor, string> = {
+  gold: 'bg-amber-200/45 dark:bg-amber-900/35',
+  emerald: 'bg-emerald-200/45 dark:bg-emerald-900/35',
+  sky: 'bg-sky-200/45 dark:bg-sky-900/35',
+  rose: 'bg-rose-200/45 dark:bg-rose-900/35',
+};
+
+export function MushafReader({
+  settings,
+  wordExplainLang,
+  uthmani,
+  metadata,
+  currentSurahId,
+  currentPage,
+  selectedAyahKey,
+  selectedWordId,
+  activeAudioVerseKey,
+  activeAudioWordId,
+  surahWordsCache,
+  primaryTranslationData,
+  comparisonTranslationData,
+  arabicMuyassarData,
+  curatedAr,
+  rootMeaningsAr,
+  bookmarks,
+  highlights,
+  notes,
+  memorizedVerses,
+  memorizationMode,
+  onToggleMemorizationMode,
+  onToggleMemorizedVerse,
+  onSelectWord,
+  onChangePage,
+  onChangeSurah,
+  onUpdateSettings,
+  onToggleBookmark,
+  onSetHighlight,
+  onSaveNote,
+  onPlayFromVerse,
+  isFullscreen: controlledFullscreen,
+  onToggleFullscreen,
+  audioBarVisible = true,
+  onToggleAudioBar,
+}: MushafReaderProps) {
+  const [internalFullscreen, setInternalFullscreen] = useState(false);
+  const [hoverPreview, setHoverPreview] = useState<{word: QuranWord; surahNameAr: string; x: number; y: number} | null>(null);
+  const [actionVerseKey, setActionVerseKey] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [editingNoteKey, setEditingNoteKey] = useState<string | null>(null);
+  const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
+  const [copiedBanner, setCopiedBanner] = useState<string | null>(null);
+  const readerContainerRef = useRef<HTMLDivElement | null>(null);
+  const isFullscreen = controlledFullscreen ?? internalFullscreen;
+
+  const isAr = settings.language === 'ar';
+  const t = UI_COPY[settings.language];
+
+  const fontClass =
+    settings.arabicFont === 'scheherazade'
+      ? 'font-quran-scheherazade'
+      : settings.arabicFont === 'naskh'
+        ? 'font-quran-naskh'
+        : 'font-quran-amiri';
+
+  const surahMap = useMemo(() => {
+    const m = new Map<number, SurahMeta>();
+    for (const s of metadata.surahs) m.set(s.id, s);
+    return m;
+  }, [metadata]);
+
+  const bookmarkSet = useMemo(() => new Set(bookmarks.map((b) => b.verseKey)), [bookmarks]);
+  const highlightMap = useMemo(() => new Map(highlights.map((h) => [h.verseKey, h.color])), [highlights]);
+  const noteMap = useMemo(() => new Map(notes.map((n) => [n.verseKey, n.text])), [notes]);
+
+  // Build visible groups (by Surah slice for current Mushaf page OR full current Surah)
+  const visibleSections = useMemo(() => {
+    const sections: Array<{surah: SurahMeta; ayahs: AyahRaw[]}> = [];
+    if (settings.readerLayout === 'mushaf') {
+      for (const s of uthmani.surahs) {
+        const matched = s.ayahs.filter((a) => a.p === currentPage);
+        if (matched.length > 0) {
+          const meta = surahMap.get(s.id);
+          if (meta) sections.push({surah: meta, ayahs: matched});
+        }
+      }
+    } else {
+      const s = uthmani.surahs.find((item) => item.id === currentSurahId);
+      const meta = surahMap.get(currentSurahId);
+      if (s && meta) {
+        sections.push({surah: meta, ayahs: s.ayahs});
+      }
+    }
+    return sections;
+  }, [uthmani, currentPage, currentSurahId, settings.readerLayout, surahMap]);
+
+  // Flat ordered list of visible words for keyboard arrow traversal
+  const orderedWords = useMemo(() => {
+    const list: Array<{word: QuranWord; ayah: AyahRaw; surah: SurahMeta}> = [];
+    for (const sec of visibleSections) {
+      const wordsMap = surahWordsCache[sec.surah.id];
+      for (const ayah of sec.ayahs) {
+        const ws = wordsMap?.[ayah.k] || [];
+        for (const w of ws) {
+          list.push({word: w, ayah, surah: sec.surah});
+        }
+      }
+    }
+    return list;
+  }, [visibleSections, surahWordsCache]);
+
+  // Keyboard navigation across words
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!selectedWordId || orderedWords.length === 0) return;
+
+      const idx = orderedWords.findIndex((item) => item.word.id === selectedWordId);
+      if (idx === -1) return;
+
+      if (e.key === 'ArrowLeft') {
+        // In RTL Arabic reading flow, ArrowLeft moves forward to next word
+        const nextIdx = Math.min(orderedWords.length - 1, idx + 1);
+        const target = orderedWords[nextIdx];
+        if (target) {
+          e.preventDefault();
+          onSelectWord(target.word, target.ayah, target.surah);
+        }
+      } else if (e.key === 'ArrowRight') {
+        const prevIdx = Math.max(0, idx - 1);
+        const target = orderedWords[prevIdx];
+        if (target) {
+          e.preventDefault();
+          onSelectWord(target.word, target.ayah, target.surah);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [orderedWords, selectedWordId, onSelectWord]);
+
+  // Auto-scroll active audio verse smoothly
+  useEffect(() => {
+    if (!settings.autoScrollAudio || !activeAudioVerseKey) return;
+    const el = document.querySelector(`[data-ayah-key="${activeAudioVerseKey}"]`);
+    if (el) {
+      el.scrollIntoView({behavior: settings.reduceMotion ? 'auto' : 'smooth', block: 'center'});
+    }
+  }, [activeAudioVerseKey, settings.autoScrollAudio, settings.reduceMotion]);
+
+  const toggleFullscreen = () => {
+    if (onToggleFullscreen) {
+      onToggleFullscreen();
+      return;
+    }
+    if (!document.fullscreenElement && !internalFullscreen) {
+      readerContainerRef.current?.requestFullscreen().catch(() => {
+        setInternalFullscreen(true);
+      });
+    } else if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => undefined);
+      setInternalFullscreen(false);
+    } else {
+      setInternalFullscreen(false);
+    }
+  };
+
+  useEffect(() => {
+    if (onToggleFullscreen) return;
+    const onFsChange = () => setInternalFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, [onToggleFullscreen]);
+
+  const showToast = (msg: string) => {
+    setCopiedBanner(msg);
+    window.setTimeout(() => setCopiedBanner(null), 2200);
+  };
+
+  const handleCopyVerse = async (ayah: AyahRaw, surah: SurahMeta, withTranslation: boolean) => {
+    const arText = stripLeadingBismillah(surah.id, ayah.n, ayah.t);
+    const transText = primaryTranslationData?.verses[ayah.k] || '';
+    const text = withTranslation && transText ? `${arText} (${ayah.k})\n\n${transText}` : `${arText} ﴿${toArabicDigits(ayah.n)}﴾ [${surah.nameArabic}: ${ayah.n}]`;
+    await navigator.clipboard.writeText(text).catch(() => undefined);
+    showToast(t.copied);
+    setActionVerseKey(null);
+  };
+
+  const handleDownloadShareCard = async (ayah: AyahRaw, surah: SurahMeta) => {
+    const blob = await generateVerseShareCardPng({
+      arabicText: stripLeadingBismillah(surah.id, ayah.n, ayah.t),
+      translationText: primaryTranslationData?.verses[ayah.k],
+      surahName: isAr ? `سورة ${surah.nameArabic}` : `Surah ${surah.nameSimple}`,
+      verseRef: ayah.k,
+      isRtl: primaryTranslationData?.language === 'ar',
+    });
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `al-bayan-${surah.id}-${ayah.n}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setActionVerseKey(null);
+  };
+
+  const renderInteractiveWords = (ayah: AyahRaw, surah: SurahMeta) => {
+    const words = surahWordsCache[surah.id]?.[ayah.k];
+    const isHidden = memorizationMode && !revealedKeys[ayah.k];
+
+    if (isHidden) {
+      return (
+        <button
+          type="button"
+          onClick={() => setRevealedKeys((prev) => ({...prev, [ayah.k]: true}))}
+          className="inline-flex items-center gap-2 rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-1 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        >
+          <Eye className="h-4 w-4" />
+          <span>{t.revealVerse}</span>
+        </button>
+      );
+    }
+
+    if (!words || words.length === 0) {
+      return <span>{stripLeadingBismillah(surah.id, ayah.n, ayah.t)}</span>;
+    }
+
+    return words.map((word, index) => {
+      const isSelected = selectedWordId === word.id;
+      const isAudioWord = activeAudioWordId === word.id;
+      return (
+        <Fragment key={word.id}>
+          <span
+            role="button"
+            tabIndex={0}
+            data-word-id={word.id}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectWord(word, ayah, surah);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectWord(word, ayah, surah);
+              }
+            }}
+            onMouseEnter={(e) => {
+              if (!settings.hoverPreviewWords) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              setHoverPreview({word, surahNameAr: surah.nameArabic, x: rect.left + rect.width / 2, y: rect.top});
+            }}
+            onMouseLeave={() => setHoverPreview(null)}
+            className={`mushaf-word ${isSelected ? 'mushaf-word-selected' : ''} ${
+              isAudioWord && !isSelected ? 'mushaf-word-audio-active' : ''
+            }`}
+          >
+            {word.ar}
+          </span>
+          {index < words.length - 1 ? ' ' : null}
+        </Fragment>
+      );
+    });
+  };
+
+  const renderVerseActionsMenu = (ayah: AyahRaw, surah: SurahMeta) => {
+    const isOpen = actionVerseKey === ayah.k;
+    const isBookmarked = bookmarkSet.has(ayah.k);
+    const currentHl = highlightMap.get(ayah.k);
+    const existingNote = noteMap.get(ayah.k);
+
+    if (!isOpen) return null;
+
+    return (
+      <div
+        className="mt-2 mb-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-xs shadow-md"
+        dir={isAr ? 'rtl' : 'ltr'}
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              onPlayFromVerse(surah.id, ayah.n);
+              setActionVerseKey(null);
+            }}
+            className="flex items-center gap-1 rounded-md bg-[var(--accent-primary)] px-2.5 py-1.5 font-medium text-white"
+          >
+            <Play className="h-3.5 w-3.5" />
+            <span>{t.playVerseAudio}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onToggleBookmark(ayah, surah.id)}
+            className={`flex items-center gap-1 rounded-md border px-2.5 py-1.5 ${
+              isBookmarked
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-primary)]'
+            }`}
+          >
+            <Bookmark className="h-3.5 w-3.5" />
+            <span>{isBookmarked ? t.bookmarked : t.bookmark}</span>
+          </button>
+
+          {/* Highlight Colors */}
+          <div className="flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1">
+            <span className="text-[var(--text-secondary)]">{t.highlight}:</span>
+            {(['gold', 'emerald', 'sky', 'rose'] as HighlightColor[]).map((color) => (
+              <button
+                key={color}
+                type="button"
+                onClick={() => onSetHighlight(ayah.k, currentHl === color ? null : color)}
+                aria-label={`Highlight ${color}`}
+                className={`h-4 w-4 rounded-full border ${
+                  color === 'gold'
+                    ? 'bg-amber-400'
+                    : color === 'emerald'
+                      ? 'bg-emerald-500'
+                      : color === 'sky'
+                        ? 'bg-sky-500'
+                        : 'bg-rose-400'
+                } ${currentHl === color ? 'ring-2 ring-[var(--text-primary)] ring-offset-1' : 'border-transparent'}`}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditingNoteKey(ayah.k);
+              setNoteDraft(existingNote || '');
+            }}
+            className="flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[var(--text-primary)]"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>{t.note}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleCopyVerse(ayah, surah, false)}
+            className="flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[var(--text-primary)]"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            <span>{t.copyArabic}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleCopyVerse(ayah, surah, true)}
+            className="flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[var(--text-primary)]"
+          >
+            <Columns2 className="h-3.5 w-3.5" />
+            <span>{t.copyWithTrans}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDownloadShareCard(ayah, surah)}
+            className="flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[var(--text-primary)]"
+          >
+            <ImageIcon className="h-3.5 w-3.5" />
+            <span>{t.shareCard}</span>
+          </button>
+
+          {memorizationMode && (
+            <button
+              type="button"
+              onClick={() => onToggleMemorizedVerse(ayah.k)}
+              className={`flex items-center gap-1 rounded-md border px-2.5 py-1.5 ${
+                memorizedVerses[ayah.k]
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--surface-card)]'
+              }`}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>{isAr ? 'تم الحفظ' : 'Memorized'}</span>
+            </button>
+          )}
+        </div>
+
+        {editingNoteKey === ayah.k && (
+          <div className="mt-2.5 space-y-2 border-t border-[var(--border-subtle)] pt-2.5">
+            <textarea
+              rows={2}
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              placeholder={isAr ? 'اكتب تدبراً أو ملاحظة شخصية على هذه الآية...' : 'Write a personal reflection or study note...'}
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingNoteKey(null)}
+                className="rounded-md px-3 py-1 text-[var(--text-secondary)] hover:bg-[var(--surface-card)]"
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveNote(ayah.k, noteDraft.trim());
+                  setEditingNoteKey(null);
+                  setActionVerseKey(null);
+                }}
+                className="rounded-md bg-[var(--accent-primary)] px-3 py-1 font-medium text-white"
+              >
+                {isAr ? 'حفظ الملاحظة' : 'Save Note'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const firstVisibleAyah = visibleSections[0]?.ayahs[0];
+  const headerSurah = visibleSections[0]?.surah || surahMap.get(currentSurahId);
+  const headerJuz = firstVisibleAyah?.j || headerSurah?.juzNumbers[0] || 1;
+  const headerHizbQuarter = firstVisibleAyah ? metadata.hizbQuarters.find((hq) => hq.quarter === firstVisibleAyah.hq) : null;
+
+  return (
+    <div ref={readerContainerRef} className="mx-auto w-full max-w-[920px] pb-24">
+      {/* Compact Quiet Reading Controls Ribbon */}
+      <div
+        className={`no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 py-2 text-xs backdrop-blur ${
+          isFullscreen ? 'sticky top-0 z-20 shadow-sm' : ''
+        }`}
+      >
+        <div className="flex items-center gap-1">
+          {settings.readerLayout === 'mushaf' ? (
+            <>
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => onChangePage(Math.max(1, currentPage - 1))}
+                className="flex items-center gap-1 rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] disabled:opacity-35"
+              >
+                {isAr ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                <span className="hidden sm:inline">{t.previousPage}</span>
+              </button>
+              <span className="px-2 font-medium text-[var(--text-primary)]">
+                {isAr ? `صفحة ${toArabicDigits(currentPage)} / ٦٠٤` : `Page ${currentPage} / 604`}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage >= 604}
+                onClick={() => onChangePage(Math.min(604, currentPage + 1))}
+                className="flex items-center gap-1 rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] disabled:opacity-35"
+              >
+                <span className="hidden sm:inline">{t.nextPage}</span>
+                {isAr ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={currentSurahId <= 1}
+                onClick={() => onChangeSurah(Math.max(1, currentSurahId - 1), 1)}
+                className="flex items-center gap-1 rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] disabled:opacity-35"
+              >
+                {isAr ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                <span>{t.previousSurah}</span>
+              </button>
+              <span className="px-2 font-medium text-[var(--text-primary)]">
+                {isAr ? `سورة ${headerSurah?.nameArabic}` : headerSurah?.nameSimple}
+              </span>
+              <button
+                type="button"
+                disabled={currentSurahId >= 114}
+                onClick={() => onChangeSurah(Math.min(114, currentSurahId + 1), 1)}
+                className="flex items-center gap-1 rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] disabled:opacity-35"
+              >
+                <span>{t.nextSurah}</span>
+                {isAr ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Layout & Display switches */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] p-0.5">
+            {([
+              {id: 'mushaf', label: t.layoutMushaf},
+              {id: 'verse', label: t.layoutVerse},
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onUpdateSettings({readerLayout: item.id})}
+                className={`rounded-md px-2 py-1 transition ${
+                  settings.readerLayout === item.id
+                    ? 'bg-[var(--surface-card)] font-medium text-[var(--accent-primary)] shadow-2xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] p-0.5">
+            {([
+              {id: 'arabic', label: t.displayArabicOnly},
+              {id: 'translation', label: t.displayWithTranslation},
+              {id: 'comparison', label: t.displayComparison},
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onUpdateSettings({displayMode: item.id})}
+                className={`rounded-md px-2 py-1 transition ${
+                  settings.displayMode === item.id
+                    ? 'bg-[var(--surface-card)] font-medium text-[var(--accent-primary)] shadow-2xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggleMemorizationMode}
+            className={`flex items-center gap-1 rounded-lg border px-2 py-1 ${
+              memorizationMode
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+            title={t.memorizationMode}
+          >
+            {memorizationMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            <span className="hidden lg:inline">{t.memorizationMode}</span>
+          </button>
+
+          {onToggleAudioBar && (
+            <button
+              type="button"
+              onClick={onToggleAudioBar}
+              className={`flex items-center gap-1 rounded-lg border px-2 py-1 ${
+                audioBarVisible
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                  : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+              title={audioBarVisible ? t.hideAudioBar : t.showAudioBar}
+              aria-label={audioBarVisible ? t.hideAudioBar : t.showAudioBar}
+            >
+              <Headphones className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">{t.showAudioBar}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            aria-label={isFullscreen ? t.exitFullscreen : t.fullscreen}
+            title={isFullscreen ? t.exitFullscreen : t.fullscreen}
+          >
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Subtle Toast */}
+      {copiedBanner && (
+        <div className="fixed bottom-24 start-1/2 z-50 -translate-x-1/2 rounded-lg bg-[var(--text-primary)] px-4 py-2 text-xs font-medium text-[var(--surface-card)] shadow-lg">
+          {copiedBanner}
+        </div>
+      )}
+
+      {/* Hover Tooltip Preview on Desktop */}
+      {hoverPreview && settings.hoverPreviewWords && (
+        <div
+          style={{left: hoverPreview.x, top: Math.max(12, hoverPreview.y - 10)}}
+          dir={wordExplainLang === 'ar' ? 'rtl' : 'ltr'}
+          className="pointer-events-none fixed z-50 max-w-xs -translate-x-1/2 -translate-y-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1.5 text-center shadow-lg"
+        >
+          <div className="font-quran-amiri text-lg text-[var(--accent-primary)]">{hoverPreview.word.ar}</div>
+          <div className="text-[11px] leading-snug text-[var(--text-secondary)]">
+            {wordExplainLang === 'ar'
+              ? (() => {
+                  const curated = curatedAr[hoverPreview.word.id]?.simpleExplanation;
+                  if (curated) return curated.length > 95 ? `${curated.slice(0, 92)}...` : curated;
+                  const morph = decodeWordMorphology(hoverPreview.word, 'ar');
+                  const fallback = buildArabicWordExplanation({
+                    word: hoverPreview.word,
+                    verseKey: hoverPreview.word.k,
+                    surahNameArabic: hoverPreview.surahNameAr,
+                    decodedMorph: morph,
+                    rootMeaningAr: hoverPreview.word.root ? rootMeaningsAr[hoverPreview.word.root] : undefined,
+                    verseMuyassarAr: arabicMuyassarData?.verses[hoverPreview.word.k],
+                  });
+                  return fallback.hoverPreviewAr;
+                })()
+              : `${hoverPreview.word.tr} — ${hoverPreview.word.en}`}
+          </div>
+        </div>
+      )}
+
+      {/* Main Sacred Mushaf Sheet */}
+      <article className="mushaf-frame mushaf-double-rule rounded-2xl px-5 py-6 sm:px-10 sm:py-9">
+        {/* Mushaf Top Folio Info */}
+        <div className="mb-5 flex items-center justify-between border-b border-[var(--border-subtle)] pb-3 text-xs text-[var(--text-secondary)]">
+          <span>
+            {isAr
+              ? `الجزء ${toArabicDigits(headerJuz)}${headerHizbQuarter ? ` · الحزب ${toArabicDigits(headerHizbQuarter.hizb)}` : ''}`
+              : `Juz ${headerJuz}${headerHizbQuarter ? ` · Hizb ${headerHizbQuarter.hizb}` : ''}`}
+          </span>
+          <span className="font-medium text-[var(--text-primary)]">
+            {isAr ? `سورة ${headerSurah?.nameArabic || ''}` : `${headerSurah?.nameSimple || ''} (${headerSurah?.translatedName || ''})`}
+          </span>
+          <span>{isAr ? `صفحة ${toArabicDigits(firstVisibleAyah?.p || currentPage)}` : `Page ${firstVisibleAyah?.p || currentPage}`}</span>
+        </div>
+
+        {/* Gentle First-Use Guidance */}
+        <p className="no-print mb-5 text-center text-xs text-[var(--text-secondary)]">{t.tapWordHint}</p>
+
+        {/* Surah Sections */}
+        <div className="space-y-8">
+          {visibleSections.map(({surah, ayahs}) => {
+            const startsAtVerseOne = ayahs[0]?.n === 1;
+            const showBismillahBanner = startsAtVerseOne && surah.bismillahPre;
+
+            return (
+              <section key={surah.id} className="space-y-5">
+                {startsAtVerseOne && (
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)]/70 px-4 py-3 text-center">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                      <span>
+                        {isAr
+                          ? `${surah.revelationPlace === 'makkah' ? t.makkah : t.madinah} · ${toArabicDigits(surah.versesCount)} ${t.versesCount}`
+                          : `${surah.revelationPlace === 'makkah' ? t.makkah : t.madinah} · ${surah.versesCount} ${t.versesCount}`}
+                      </span>
+                      <h1 className="font-quran-amiri text-2xl font-bold text-[var(--accent-primary)] sm:text-3xl">
+                        {isAr ? `سُورَةُ ${surah.nameArabic}` : `Surah ${surah.nameSimple}`}
+                      </h1>
+                      <button
+                        type="button"
+                        onClick={() => onPlayFromVerse(surah.id, 1)}
+                        className="flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] hover:underline"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        <span>{isAr ? 'تلاوة السورة' : 'Play Surah'}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {showBismillahBanner && (
+                  <div
+                    dir="rtl"
+                    className={`${fontClass} py-2 text-center text-2xl text-[var(--text-primary)] sm:text-3xl`}
+                  >
+                    {t.bismillah}
+                  </div>
+                )}
+
+                {/* Flowing Traditional Mushaf Paragraph (Arabic Only in Mushaf Page mode) */}
+                {settings.displayMode === 'arabic' && settings.readerLayout === 'mushaf' ? (
+                  <div
+                    dir="rtl"
+                    style={{
+                      fontSize: `${settings.arabicFontSize}px`,
+                      lineHeight: Math.max(settings.lineSpacing, 2.2),
+                      wordSpacing: '0.04em',
+                    }}
+                    className={`${fontClass} text-start text-[var(--text-primary)]`}
+                  >
+                    {ayahs.map((ayah) => {
+                      const hlColor = highlightMap.get(ayah.k);
+                      const isActiveAudio = activeAudioVerseKey === ayah.k;
+                      const isSajdah = SAJDAH_VERSE_KEYS.has(ayah.k);
+                      return (
+                        <Fragment key={ayah.k}>
+                          <span
+                            data-ayah-key={ayah.k}
+                            className={`inline rounded-md px-0.5 transition-colors ${
+                              hlColor ? HIGHLIGHT_BG[hlColor] : ''
+                            } ${isActiveAudio ? 'bg-[var(--accent-soft)]/70' : ''}`}
+                          >
+                            {renderInteractiveWords(ayah, surah)}
+                            <button
+                              type="button"
+                              onClick={() => setActionVerseKey(actionVerseKey === ayah.k ? null : ayah.k)}
+                              title={isAr ? `خيارات الآية ${ayah.n}` : `Ayah ${ayah.n} options`}
+                              className={`mx-0.5 inline-flex items-center justify-center whitespace-nowrap rounded-full px-0.5 text-[0.62em] font-normal transition ${
+                                bookmarkSet.has(ayah.k)
+                                  ? 'text-[var(--accent-primary)] font-bold'
+                                  : 'text-[var(--accent-gold)] hover:bg-[var(--surface-elevated)]'
+                              }`}
+                            >
+                              ﴿{toArabicDigits(ayah.n)}﴾{isSajdah ? ' ۩' : ''}
+                            </button>
+                          </span>{' '}
+                          {renderVerseActionsMenu(ayah, surah)}
+                        </Fragment>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  /* Structured Verse Study or Arabic + Translation / Side-by-Side */
+                  <div className="divide-y divide-[var(--border-subtle)]/75">
+                    {ayahs.map((ayah) => {
+                      const hlColor = highlightMap.get(ayah.k);
+                      const isActiveAudio = activeAudioVerseKey === ayah.k;
+                      const isSelectedAyah = selectedAyahKey === ayah.k;
+                      const isBookmarked = bookmarkSet.has(ayah.k);
+                      const existingNote = noteMap.get(ayah.k);
+                      const primaryText = primaryTranslationData?.verses[ayah.k];
+                      const compareText = comparisonTranslationData?.verses[ayah.k];
+                      const isSajdah = SAJDAH_VERSE_KEYS.has(ayah.k);
+
+                      return (
+                        <div
+                          key={ayah.k}
+                          data-ayah-key={ayah.k}
+                          className={`py-5 first:pt-2 last:pb-2 rounded-lg px-2 transition-colors ${
+                            hlColor ? HIGHLIGHT_BG[hlColor] : ''
+                          } ${isActiveAudio ? 'bg-[var(--accent-soft)]/60' : ''} ${
+                            isSelectedAyah && !isActiveAudio ? 'bg-[var(--surface-elevated)]/45' : ''
+                          }`}
+                        >
+                          <div className="mb-3 flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setActionVerseKey(actionVerseKey === ayah.k ? null : ayah.k)}
+                                className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-2 py-0.5 font-mono-code font-medium text-[var(--accent-primary)] hover:bg-[var(--accent-soft)]"
+                              >
+                                {isAr ? `${toArabicDigits(surah.id)}:${toArabicDigits(ayah.n)}` : ayah.k}
+                              </button>
+                              {isSajdah && (
+                                <span className="text-[var(--accent-gold)] font-medium">۩ {t.sajdah}</span>
+                              )}
+                              {isBookmarked && <Bookmark className="h-3.5 w-3.5 fill-current text-[var(--accent-primary)]" />}
+                              {existingNote && <FileText className="h-3.5 w-3.5 text-[var(--accent-gold)]" />}
+                            </div>
+
+                            <div className="no-print flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => onPlayFromVerse(surah.id, ayah.n)}
+                                className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--accent-primary)]"
+                                title={t.playVerseAudio}
+                              >
+                                <Play className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setActionVerseKey(actionVerseKey === ayah.k ? null : ayah.k)}
+                                className="rounded-md px-2 py-0.5 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]"
+                              >
+                                •••
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Interactive Arabic Text */}
+                          <div
+                            dir="rtl"
+                            style={{
+                              fontSize: `${settings.arabicFontSize}px`,
+                              lineHeight: Math.max(settings.lineSpacing, 2.2),
+                              wordSpacing: '0.04em',
+                            }}
+                            className={`${fontClass} text-start text-[var(--text-primary)]`}
+                          >
+                            {renderInteractiveWords(ayah, surah)}
+                            <span className="mx-0.5 inline-block whitespace-nowrap text-[0.65em] text-[var(--accent-gold)]">
+                              ﴿{toArabicDigits(ayah.n)}﴾
+                            </span>
+                          </div>
+
+                          {/* Translation / Comparison */}
+                          {settings.displayMode !== 'arabic' && (
+                            <div
+                              className={`mt-3 grid gap-3 ${
+                                settings.displayMode === 'comparison' ? 'md:grid-cols-2' : 'grid-cols-1'
+                              }`}
+                            >
+                              {primaryText && (
+                                <div
+                                  dir={primaryTranslationData?.language === 'ar' ? 'rtl' : 'ltr'}
+                                  style={{fontSize: `${settings.translationFontSize}px`}}
+                                  className="leading-relaxed text-[var(--text-secondary)]"
+                                >
+                                  <span className="mb-1 block text-[11px] font-medium text-[var(--accent-primary)]">
+                                    {primaryTranslationData?.name}
+                                  </span>
+                                  {primaryText}
+                                </div>
+                              )}
+                              {settings.displayMode === 'comparison' && compareText && (
+                                <div
+                                  dir={comparisonTranslationData?.language === 'ar' ? 'rtl' : 'ltr'}
+                                  style={{fontSize: `${settings.translationFontSize}px`}}
+                                  className="border-t border-[var(--border-subtle)]/60 pt-2 leading-relaxed text-[var(--text-secondary)] md:border-t-0 md:border-s md:ps-4 md:pt-0"
+                                >
+                                  <span className="mb-1 block text-[11px] font-medium text-[var(--accent-gold)]">
+                                    {comparisonTranslationData?.name}
+                                  </span>
+                                  {compareText}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {existingNote && editingNoteKey !== ayah.k && (
+                            <div className="mt-2.5 rounded-lg bg-[var(--surface-elevated)]/65 px-3 py-2 text-xs text-[var(--text-secondary)]">
+                              <strong className="text-[var(--text-primary)]">{t.note}:</strong> {existingNote}
+                            </div>
+                          )}
+
+                          {renderVerseActionsMenu(ayah, surah)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+
+        {/* Bottom Mushaf Page Navigation Footer */}
+        <div className="no-print mt-8 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4 text-xs">
+          {settings.readerLayout === 'mushaf' ? (
+            <>
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => onChangePage(Math.max(1, currentPage - 1))}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] disabled:opacity-40"
+              >
+                {isAr ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                <span>{t.previousPage}</span>
+              </button>
+              <span className="font-medium text-[var(--text-secondary)]">
+                {isAr ? toArabicDigits(currentPage) : currentPage}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage >= 604}
+                onClick={() => onChangePage(Math.min(604, currentPage + 1))}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] disabled:opacity-40"
+              >
+                <span>{t.nextPage}</span>
+                {isAr ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={currentSurahId <= 1}
+                onClick={() => onChangeSurah(Math.max(1, currentSurahId - 1), 1)}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] disabled:opacity-40"
+              >
+                {isAr ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                <span>{t.previousSurah}</span>
+              </button>
+              <button
+                type="button"
+                disabled={currentSurahId >= 114}
+                onClick={() => onChangeSurah(Math.min(114, currentSurahId + 1), 1)}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] disabled:opacity-40"
+              >
+                <span>{t.nextSurah}</span>
+                {isAr ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              </button>
+            </>
+          )}
+        </div>
+      </article>
+    </div>
+  );
+}

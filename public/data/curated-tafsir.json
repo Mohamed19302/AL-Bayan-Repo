@@ -1,0 +1,614 @@
+{
+  "001:001:001": {
+    "id": "001:001:001",
+    "contextualMeaning": "With/by the Name — invoking Allah's blessed Name at the outset of action to seek blessing (barakah) and assistance.",
+    "simpleExplanation": "Begins the Quran by teaching the believer to start every noble deed in the name of Allah, acknowledging dependence on Him.",
+    "pattern": "فِعْل / اِسْم (noun derived from س-م-و with prefixed preposition بِـ)",
+    "grammaticalRole": "Prepositional phrase (جار ومجرور) attached to an implied verb such as 'I begin' (أبدأ) or 'I recite' (أقرأ).",
+    "alternativeMeanings": [
+      {
+        "meaning": "Derived from سُمُوّ (sumuww — elevation/loftiness) — the dominant view of the Basran grammarians.",
+        "explanation": "A name elevates and distinguishes the named one."
+      },
+      {
+        "meaning": "Derived from وَسْم (wasm — mark/brand) — the view of the Kufan grammarians.",
+        "explanation": "A name serves as a distinguishing sign upon a thing."
+      }
+    ],
+    "tafsirAnalysis": "Al-Tabari explains that Allah taught His Prophet Muhammad ﷺ to open every act with His Names, and notes the grammatical debate between Basrans and Kufans over the root of 'ism'. Ibn Kathir highlights the consensus that the attached preposition 'bi-' implies 'I begin with the Name of Allah', dedicating the act solely to Him and seeking His help.",
+    "sources": [
+      { "book": "Jami' al-Bayan (Tafsir al-Tabari)", "author": "Imam Muhammad ibn Jarir al-Tabari", "section": "Surah Al-Fatihah 1:1", "scope": "word" },
+      { "book": "Tafsir al-Qur'an al-'Azim (Tafsir Ibn Kathir)", "author": "Hafiz Isma'il ibn Kathir", "section": "Surah Al-Fatihah 1:1", "scope": "word" },
+      { "book": "Taysir al-Karim al-Rahman (Tafsir al-Sa'di)", "author": "Shaykh 'Abd al-Rahman al-Sa'di", "section": "Surah Al-Fatihah 1:1", "scope": "verse" }
+    ],
+    "status": "approved"
+  },
+  "001:001:002": {
+    "id": "001:001:002",
+    "contextualMeaning": "Allah — the Proper Name of the One True God, Possessor of all perfection and sole object of worship.",
+    "simpleExplanation": "The supreme, unique Name of God in Arabic, encompassing every divine attribute of majesty and beauty.",
+    "pattern": "لَفْظ الجَلَالَة (The Majestic Proper Name)",
+    "grammaticalRole": "Genitive proper noun (مضاف إليه مجرور) governed by 'ism'.",
+    "alternativeMeanings": [
+      {
+        "meaning": "Non-derived Proper Name (علم مرتجل) — held by a group of scholars including al-Shafi'i.",
+        "explanation": "Emphasizes that 'Allah' is uniquely His personal Name."
+      },
+      {
+        "meaning": "Derived from أَلِهَ / الإِلٰه (al-Ilah — The Worshipped One, root أ-ل-ه) — held by Sibawayh, al-Tabari, and Ibn Kathir.",
+        "explanation": "Signifies the One whom hearts adore, turn to in love, awe, and refuge."
+      }
+    ],
+    "tafsirAnalysis": "Ibn Kathir explains that 'Allah' is the Name of the Lord Most High, never applied to any other being, and cites al-Qurtubi and Sibawayh on its derivation from 'al-Ilah' (the One worthy of worship). Al-Sa'di writes that 'Allah' means the Deified and Worshipped One by all creation out of love, reverence, and submission.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:1", "scope": "word" },
+      { "book": "Al-Jami' li-Ahkam al-Qur'an (Tafsir al-Qurtubi)", "author": "Imam al-Qurtubi", "section": "Surah Al-Fatihah 1:1", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:1", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:001:003": {
+    "id": "001:001:003",
+    "contextualMeaning": "The Entirely Merciful — Possessor of vast, overflowing mercy that encompasses all creation.",
+    "simpleExplanation": "Describes Allah's inherent, boundless mercy whose intensity and breadth extend to every creature in existence.",
+    "pattern": "فَعْلَان (intensive adjectival pattern denoting fullness and abundance)",
+    "grammaticalRole": "Genitive adjective (نعت مجرور) modifying 'Allah'.",
+    "alternativeMeanings": [
+      {
+        "meaning": "Intensive mercy encompassing all creation in this world (believers and non-believers alike).",
+        "explanation": "This distinction between Al-Rahman (universal/inherent mercy) and Al-Rahim (special/bestowed mercy) is widely noted by al-Tabari and Ibn Kathir."
+      }
+    ],
+    "tafsirAnalysis": "Al-Tabari and Ibn Kathir distinguish 'Al-Rahman' from 'Al-Rahim': the pattern fa'lan indicates immense, overflowing mercy belonging exclusively to Allah (it is never used as a name for anyone else), extending to all creatures in provision and existence. Al-Baghawi similarly notes 'Al-Rahman' is general in scope while 'Al-Rahim' is specific to the believers.",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Fatihah 1:1", "scope": "word" },
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:1", "scope": "word" },
+      { "book": "Ma'alim al-Tanzil (Tafsir al-Baghawi)", "author": "Imam al-Baghawi", "section": "Surah Al-Fatihah 1:1", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:001:004": {
+    "id": "001:001:004",
+    "contextualMeaning": "The Especially Merciful — the One who continuously bestows mercy upon His believing servants.",
+    "simpleExplanation": "Highlights Allah's enduring, caring mercy directed toward those who turn to Him in faith, especially in the Hereafter.",
+    "pattern": "فَعِيل (permanent, enduring attribute pattern)",
+    "grammaticalRole": "Second genitive adjective (نعت ثان مجرور) modifying 'Allah'.",
+    "alternativeMeanings": [
+      {
+        "meaning": "Continuous mercy directed specifically to the believers in this life and the Hereafter.",
+        "explanation": "Supported by Quran 33:43 ('And He is ever Merciful [Rahiman] to the believers')."
+      }
+    ],
+    "tafsirAnalysis": "Ibn Kathir cites Ibn 'Abbas and classical linguists explaining that pairing Al-Rahman (pattern fa'lan, vastness of attribute) with Al-Rahim (pattern fa'il, permanence of action toward recipients) combines the fullness of Allah's intrinsic mercy with its continuous bestowal upon His servants.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:1", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:1", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:002:001": {
+    "id": "001:002:001",
+    "contextualMeaning": "All praise and gratitude — every kind of true praise for perfection of attributes and gratitude for favors belongs wholly to Allah.",
+    "simpleExplanation": "The definite article 'Al-' encompasses all genuine praise; Allah is praised both for who He is and for everything He gives.",
+    "pattern": "فَعْل (verbal noun / masdar with definite article ال للاستغراق)",
+    "grammaticalRole": "Subject of a nominal sentence (مبتدأ مرفوع بالضمة), expressing permanence and totality.",
+    "alternativeMeanings": [
+      {
+        "meaning": "Al-Hamd vs. Al-Shukr: Hamd is praise by tongue for both inherent perfection and favors; Shukr is gratitude by heart, tongue, and limbs specifically for favors.",
+        "explanation": "Al-Tabari and Ibn Kathir detail how Al-Hamd is broader in what it praises (attributes + favors), while Al-Shukr is broader in how it is expressed."
+      }
+    ],
+    "tafsirAnalysis": "Al-Tabari explains that 'Al-Hamd' means praise (thana') directed to Allah for His beautiful names, lofty attributes, and countless blessings, and notes that saying 'Al-hamdu lillah' is a praise Allah taught His servants. Al-Qurtubi emphasizes that the definite article 'al-' signifies 'istighraq' — all praise in its entirety belongs exclusively to Allah.",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Fatihah 1:2", "scope": "word" },
+      { "book": "Tafsir al-Qurtubi", "author": "Imam al-Qurtubi", "section": "Surah Al-Fatihah 1:2", "scope": "word" },
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:2", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:002:002": {
+    "id": "001:002:002",
+    "contextualMeaning": "Belongs exclusively to Allah — the preposition 'li-' indicates rightful ownership and exclusive entitlement.",
+    "simpleExplanation": "Every genuine praise ultimately returns to Allah alone, because all goodness originates from Him.",
+    "pattern": "حرف جر (لِـ) + لفظ الجلالة (اللَّه)",
+    "grammaticalRole": "Prepositional predicate (شبه جمله خبر المبتدأ).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Al-Sa'di notes that the 'lam' in 'lillah' indicates specialization and entitlement (الاختصاص والاستحقاق): He alone deserves absolute praise for His perfection and His nurturing of all worlds.",
+    "sources": [
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:2", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:002:003": {
+    "id": "001:002:003",
+    "contextualMeaning": "Lord, Master, Sustainer, and Nurturer — the One who owns, regulates, and nurtures all creation.",
+    "simpleExplanation": "Rabb means far more than 'owner'; it means the Caretaker who sustains, develops, and guides every creature at every moment.",
+    "pattern": "فَعْل (verbal noun used as a descriptive noun/title)",
+    "grammaticalRole": "Genitive adjective/apposition (نعت أو بدل مجرور) to 'Allah', and mudaf to 'Al-'Alamin'.",
+    "alternativeMeanings": [
+      {
+        "meaning": "Al-Malik (The Owner), Al-Sayyid (The Master), and Al-Muslih (The Sustainer/Caretaker).",
+        "explanation": "Al-Tabari cites Arabic poetry and linguistic usage showing 'Rabb' carries all three dimensions simultaneously."
+      }
+    ],
+    "tafsirAnalysis": "Al-Tabari explains 'Al-Rabb' as the Master obeyed without equal, the Rectifier of His creation's affairs, and the Sovereign Owner. Ibn Kathir affirms it refers to the Owner who has full authority to manage and nurture His creation; when used without qualification ('Al-Rabb'), it applies strictly to Allah.",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Fatihah 1:2", "scope": "word" },
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:2", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:2", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:002:004": {
+    "id": "001:002:004",
+    "contextualMeaning": "Of all the worlds / realms of creation — everything that exists besides Allah (angels, humans, jinn, skies, earth).",
+    "simpleExplanation": "Refers to every category of created beings, reminding the reader that every universe is under Allah's loving care.",
+    "pattern": "جمع مذكر سالم من عَالَم (sound plural form denoting conscious and cosmic realms)",
+    "grammaticalRole": "Genitive post-annexed noun (مضاف إليه مجرور بالياء لأنه ملحق بجمع المذكر السالم).",
+    "alternativeMeanings": [
+      {
+        "meaning": "All created things (heavens, earth, and everything within them) — reported from Ibn 'Abbas and Qatadah.",
+        "explanation": "Derived from 'alamah (sign), because every created realm is a sign pointing to its Creator."
+      },
+      {
+        "meaning": "Specifically conscious beings (humans, jinn, angels) — view of some grammarians due to the -ina plural ending.",
+        "explanation": "Ibn Kathir notes the sound plural is used because intelligent beings are predominant among creation."
+      }
+    ],
+    "tafsirAnalysis": "Ibn Kathir explains that 'al-'Alamin' is the plural of 'alam, which denotes everything in existence besides Allah, derived from 'alamah (a sign) because each world bears clear witness to the existence and Oneness of its Maker.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:2", "scope": "word" },
+      { "book": "Tafsir al-Qurtubi", "author": "Imam al-Qurtubi", "section": "Surah Al-Fatihah 1:2", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:003:001": {
+    "id": "001:003:001",
+    "contextualMeaning": "The Entirely Merciful — repeated immediately after 'Lord of the Worlds' to emphasize that His Lordship is rooted in mercy.",
+    "simpleExplanation": "Reassures the reader right after declaring Allah's supreme Lordship that He rules His creation with boundless compassion.",
+    "pattern": "فَعْلَان",
+    "grammaticalRole": "Genitive adjective (نعت مجرور) continuing the description of Allah in 1:2.",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Al-Qurtubi and Ibn Kathir note the rhetorical wisdom of placing 'Al-Rahman Al-Rahim' right after 'Rabb al-'Alamin': after inspiring awe through Lordship, Allah pairs it with hope and mercy, before mentioning accountability on the Day of Judgment in 1:4.",
+    "sources": [
+      { "book": "Tafsir al-Qurtubi", "author": "Imam al-Qurtubi", "section": "Surah Al-Fatihah 1:3", "scope": "verse" },
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:3", "scope": "verse" }
+    ],
+    "status": "approved"
+  },
+  "001:003:002": {
+    "id": "001:003:002",
+    "contextualMeaning": "The Especially Merciful — showing persistent, compassionate care toward His servants.",
+    "simpleExplanation": "Reinforces hope in Allah's continuous mercy before the verse of the Day of Judgment.",
+    "pattern": "فَعِيل",
+    "grammaticalRole": "Genitive adjective (نعت مجرور).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Ibn Kathir remarks on the balance between hope (raja' in 1:3) and reverent awe (khawf in 1:4), citing Quran 15:49 ('Inform My servants that I am the Forgiving, the Merciful — and that My punishment is the painful punishment').",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:3", "scope": "verse" }
+    ],
+    "status": "approved"
+  },
+  "001:004:001": {
+    "id": "001:004:001",
+    "contextualMeaning": "Master / Sovereign Owner — the One who holds absolute ownership and authority on the Day of Judgment.",
+    "simpleExplanation": "Points to Allah's undisputed ownership and kingship on a Day when no earthly ruler holds any power.",
+    "pattern": "فَاعِل (active participle — Malik, Owner/Master; also authentically recited مَلِكِ — King/Sovereign)",
+    "grammaticalRole": "Genitive adjective (نعت مجرور) to 'Allah'.",
+    "alternativeMeanings": [
+      {
+        "meaning": "Māliki (مَالِكِ — Master/Owner) vs. Maliki (مَلِكِ — Sovereign King).",
+        "explanation": "Both are authentic Mutawatir recitations (Qira'at). Al-Tabari and Ibn Kathir explain that combining both meanings affirms He is both the King who commands and the Owner who possesses everything."
+      }
+    ],
+    "tafsirAnalysis": "Al-Tabari discusses the two canonical recitations — 'Malik' (King) and 'Malik' (Owner) — and explains why Allah specifically singles out the Day of Judgment even though He owns every day: on that Day, no one else will claim ownership or speak without His permission (cf. 40:16).",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Fatihah 1:4", "scope": "word" },
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:4", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:004:002": {
+    "id": "001:004:002",
+    "contextualMeaning": "Day — referring to the appointed Day of Resurrection and Reckoning.",
+    "simpleExplanation": "The decisive Day when all deeds are brought forward for eternal justice.",
+    "pattern": "فَعْل",
+    "grammaticalRole": "Genitive post-annexed noun (مضاف إليه مجرور).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Al-Baghawi explains that 'Yawm' here signifies the Day of Resurrection (Yawm al-Qiyamah), distinguished from earthly days by its finality and cosmic scale.",
+    "sources": [
+      { "book": "Tafsir al-Baghawi", "author": "Imam al-Baghawi", "section": "Surah Al-Fatihah 1:4", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:004:003": {
+    "id": "001:004:003",
+    "contextualMeaning": "Recompense / Judgment — the Day when every soul is repaid with exact justice and mercy for its deeds.",
+    "simpleExplanation": "In this phrase, 'Din' does not only mean religion; it specifically means reckoning, accountability, and recompense.",
+    "pattern": "فِعْل (masdar)",
+    "grammaticalRole": "Genitive noun (مضاف إليه مجرور).",
+    "alternativeMeanings": [
+      {
+        "meaning": "Reckoning and Recompense (الحساب والجزاء) — the unanimous explanation here from Ibn 'Abbas, Qatadah, and Ibn Mas'ud.",
+        "explanation": "Matches Quran 24:25 and the Arabic proverb 'kama tadinu tudan' (as you repay/act, you will be repaid)."
+      }
+    ],
+    "tafsirAnalysis": "Ibn Kathir transmits from Ibn 'Abbas and other Companions that 'Yawm al-Din' is the Day of Reckoning for creation — the Day of Resurrection when Allah rewards good with good and evil with justice, unless He pardons.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:4", "scope": "word" },
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Fatihah 1:4", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:005:001": {
+    "id": "001:005:001",
+    "contextualMeaning": "You alone — placing the object pronoun before the verb restricts worship exclusively to Allah.",
+    "simpleExplanation": "By putting 'You' before 'we worship', the Arabic grammar emphatically says: 'Not anyone else — only You!'",
+    "pattern": "ضمير نصب منفصل (detached accusative pronoun)",
+    "grammaticalRole": "Preposed direct object (مفعول به مقدم) creating exclusivity (الحصر والقصر).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Al-Qurtubi, Ibn Kathir, and al-Sa'di highlight the rhetorical shift here from third-person praise ('He') to direct second-person address ('You') and the fronting of 'Iyyaka' (مفعول به مقدم) to establish strict monotheism: we worship none other than You.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:5", "scope": "word" },
+      { "book": "Tafsir al-Qurtubi", "author": "Imam al-Qurtubi", "section": "Surah Al-Fatihah 1:5", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:5", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:005:002": {
+    "id": "001:005:002",
+    "contextualMeaning": "We worship — loving, humble obedience and devotion offered to Allah alone.",
+    "simpleExplanation": "Unites the praying servant with all worshippers in declaring sincere devotion, love, and submission to Allah.",
+    "pattern": "نَفْعُلُ (Form I imperfect verb, 1st person plural)",
+    "grammaticalRole": "Present-tense indicative verb (فعل مضارع مرفوع); subject is implicit 'we' (نحن).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Ibn Kathir defines 'ibadah' (worship) in the Shari'ah as a comprehensive term combining utmost love, humility, and reverent fear. Al-Tabari notes it means 'to You alone we humble ourselves, obey, and submit'.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:5", "scope": "word" },
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Fatihah 1:5", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:005:003": {
+    "id": "001:005:003",
+    "contextualMeaning": "And You alone — repeating the fronted pronoun to make seeking help equally exclusive to Allah.",
+    "simpleExplanation": "Just as worship belongs only to Allah, true reliance and ultimate help are sought from Him alone.",
+    "pattern": "حرف عطف (وَ) + ضمير نصب منفصل (إِيَّاكَ)",
+    "grammaticalRole": "Preposed direct object (مفعول به مقدم) of 'nasta'in'.",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Al-Sa'di explains that repeating 'wa iyyaka' underscores that a servant can neither worship properly nor bear life's burdens except through Allah's direct aid.",
+    "sources": [
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:5", "scope": "verse" }
+    ],
+    "status": "approved"
+  },
+  "001:005:004": {
+    "id": "001:005:004",
+    "contextualMeaning": "We seek help — requesting Allah's support in worship and in all affairs of this life and the next.",
+    "simpleExplanation": "Uses Form X (istaf'ala), which expresses earnestly asking for assistance, acknowledging human dependence on Allah.",
+    "pattern": "نَسْتَفْعِلُ (Form X imperfect verb — seeking/asking)",
+    "grammaticalRole": "Present-tense indicative verb (فعل مضارع مرفوع).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Ibn Kathir notes why worship precedes seeking help: worship is the goal for which creation was made, while seeking help is the means to achieve it; putting worship first prioritizes Allah's right before the servant's need.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:5", "scope": "verse" }
+    ],
+    "status": "approved"
+  },
+  "001:006:001": {
+    "id": "001:006:001",
+    "contextualMeaning": "Guide us — a heartfelt supplication asking Allah both to show the truth and to grant us the strength and steadfastness to walk it.",
+    "simpleExplanation": "Even committed believers pray 'Guide us' daily because guidance means not only knowing the right road, but staying steady on it at every step.",
+    "pattern": "اِفْعِلْ (Form I imperative verb used as supplication) + ضمير (نَا)",
+    "grammaticalRole": "Verb of supplication (فعل دعاء مبني على حذف حرف العلة) taking two objects ('us' and 'the path').",
+    "alternativeMeanings": [
+      {
+        "meaning": "Guidance of clarification and direction (هداية الدلالة والإرشاد) vs. Guidance of enabling success and steadfastness (هداية التوفيق).",
+        "explanation": "Al-Sa'di and Ibn Kathir explain that 'ihdina' encompasses both: teach us truth and empower us to live by it continuously."
+      }
+    ],
+    "tafsirAnalysis": "Al-Tabari explains 'ihdina' as 'grant us success, direct us, and keep us firm upon the clear path'. Ibn Kathir remarks that 'ihdina' takes the direct object directly without 'ila', conveying an even deeper sense of granting, sustaining, and keeping the believer upon guidance.",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Fatihah 1:6", "scope": "word" },
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:6", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:6", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:006:002": {
+    "id": "001:006:002",
+    "contextualMeaning": "The Path — the clear, direct way of truth leading to Allah's pleasure and Paradise.",
+    "simpleExplanation": "In classical Arabic, 'sirat' refers to a wide, unmistakable main highway with no detours.",
+    "pattern": "فِعَال",
+    "grammaticalRole": "Second direct object (مفعول به ثان منصوب).",
+    "alternativeMeanings": [
+      {
+        "meaning": "Classical commentators interpret Al-Sirat al-Mustaqim as Islam, the Qur'an, and following the Prophet ﷺ and his righteous predecessors.",
+        "explanation": "Al-Tabari mentions these complementary reports and shows they all converge on the one clear path of Allah's guidance."
+      }
+    ],
+    "tafsirAnalysis": "Al-Tabari cites authentic reports from the Companions explaining 'al-sirat' as the clear road (al-tariq al-wadih) that has no crookedness, identified with Islam and obedience to Allah and His Messenger.",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Fatihah 1:6", "scope": "word" },
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:6", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:006:003": {
+    "id": "001:006:003",
+    "contextualMeaning": "The Straight — completely upright, free of deviation, excess, or negligence.",
+    "simpleExplanation": "Literally 'that which stands straight and upright' (Form X active participle from ق-و-م).",
+    "pattern": "مُسْتَفْعِل (Form X active participle)",
+    "grammaticalRole": "Accusative adjective (نعت منصوب) describing 'the path'.",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Al-Sa'di defines 'al-mustaqim' as the clear road connecting directly to Allah and Paradise — knowing the truth and acting upon it without crookedness.",
+    "sources": [
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:6", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:007:001": {
+    "id": "001:007:001",
+    "contextualMeaning": "The path (of) — repeated as an explanatory apposition clarifying what the straight path looks like in human history.",
+    "simpleExplanation": "Defines the straight path concretely: it is the lived path of the prophets, truthful ones, and righteous believers.",
+    "pattern": "فِعَال",
+    "grammaticalRole": "Accusative apposition (بدل منصوب) to 'al-sirat' in 1:6.",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Ibn Kathir notes that repeating 'sirat' acts as a clarifying apposition (badal), connecting 'the straight path' directly to Quran 4:69 ('those upon whom Allah has bestowed favor: the prophets, the steadfast affirmers of truth, the martyrs, and the righteous').",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:7", "scope": "verse" }
+    ],
+    "status": "approved"
+  },
+  "001:007:002": {
+    "id": "001:007:002",
+    "contextualMeaning": "Those who — plural relative pronoun pointing to the noble community of guided people throughout history.",
+    "simpleExplanation": "Connects the believer to the unbroken lineage of guided souls across generations.",
+    "pattern": "اسم موصول للجمع المذكر (relative pronoun)",
+    "grammaticalRole": "Genitive post-annexed noun (اسم موصول مبني في محل جر مضاف إليه).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Grammatically introduces the relative clause defining the recipients of Allah's greatest favor — faith, sound knowledge, and righteous action.",
+    "sources": [
+      { "book": "Tafsir al-Qurtubi", "author": "Imam al-Qurtubi", "section": "Surah Al-Fatihah 1:7", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:007:003": {
+    "id": "001:007:003",
+    "contextualMeaning": "You have bestowed favor — explicitly attributing all guidance and blessing to Allah's grace.",
+    "simpleExplanation": "Uses Form IV ('af'ala) meaning 'to grant blessing'. Notice that guidance is attributed directly to Allah ('You favored'), whereas anger and straying are not.",
+    "pattern": "أَفْعَلْتَ (Form IV perfect verb, 2nd person masculine singular)",
+    "grammaticalRole": "Past-tense verb (فعل ماض مبني على السكون) with subject pronoun 'ta' (You).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Ibn Kathir and al-Sa'di point out the Quranic etiquette in this verse: Allah attributed the blessing of guidance directly to Himself ('those whom You favored'), while using the passive participle for wrath ('al-maghdubi') and attributing straying to those who strayed ('al-dallin').",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:7", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:7", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:007:004": {
+    "id": "001:007:004",
+    "contextualMeaning": "Upon them — showing the resting and bestowal of divine grace upon those guided souls.",
+    "simpleExplanation": "Preposition 'ala' with plural pronoun 'him' referring back to 'alladhina'.",
+    "pattern": "حرف جر (عَلَى) + ضمير الغائبين (هُمْ)",
+    "grammaticalRole": "Prepositional phrase (جار ومجرور) modifying 'an'amta'.",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Completes the relative clause of 1:7, confirming that true blessing (ni'mah) is guidance to knowledge and sincere practice.",
+    "sources": [
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:7", "scope": "verse" }
+    ],
+    "status": "approved"
+  },
+  "001:007:005": {
+    "id": "001:007:005",
+    "contextualMeaning": "Not (of) / other than — distinguishing the straight path from two fatal deviations.",
+    "simpleExplanation": "Clarifies what the straight path avoids: willful rejection despite knowing truth, and acting blindly without knowledge.",
+    "pattern": "اسم استثناء / نعت (noun of exclusion/distinction)",
+    "grammaticalRole": "Genitive adjective or apposition (نعت أو بدل مجرور لـ الذين).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Al-Tabari discusses whether 'ghayri' is a genitive adjective to 'alladhina' (the prevailing reading) or an adverbial exclusion, both conveying that the favored group is completely distinct from those who incur wrath or stray.",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Fatihah 1:7", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:007:006": {
+    "id": "001:007:006",
+    "contextualMeaning": "Those who earned wrath — those who knew the truth clearly yet willfully turned away or resisted it.",
+    "simpleExplanation": "Passive participle from غ-ض-ب: refers to any person or community that possesses knowledge of truth but knowingly abandons or opposes it.",
+    "pattern": "مَفْعُول (passive participle with definite article ال)",
+    "grammaticalRole": "Genitive post-annexed noun (مضاف إليه مجرور).",
+    "alternativeMeanings": [
+      {
+        "meaning": "Any who knew the truth and rejected it in arrogance or stubbornness (exemplified in classical commentary by those among earlier peoples who altered or defied revelation).",
+        "explanation": "Ibn Kathir and al-Sa'di emphasize the universal moral principle: knowledge without practice or willful defiance brings divine displeasure."
+      }
+    ],
+    "tafsirAnalysis": "Ibn Kathir explains that 'al-maghdubi 'alayhim' are those whose intention was corrupted — they knew the truth yet abandoned it, contrasting with 'al-dallin' who lost the knowledge of the truth and wandered in ignorance.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:7", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:7", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:007:007": {
+    "id": "001:007:007",
+    "contextualMeaning": "Upon them — functioning as the deputy subject (na'ib fa'il) of the passive participle 'al-maghdub'.",
+    "simpleExplanation": "Completes the passive participle construction 'those upon whom wrath has fallen'.",
+    "pattern": "جار ومجرور",
+    "grammaticalRole": "Prepositional phrase in place of the deputy subject (في محل رفع نائب فاعل لاسم المفعول).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Al-Qurtubi explains the Arabic grammar: because 'al-maghdub' is a passive participle derived from an intransitive verb requiring 'ala', the prepositional phrase 'alayhim fills the slot of its subject.",
+    "sources": [
+      { "book": "Tafsir al-Qurtubi", "author": "Imam al-Qurtubi", "section": "Surah Al-Fatihah 1:7", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:007:008": {
+    "id": "001:007:008",
+    "contextualMeaning": "And not — emphatic negation reinforcing the separation from both forms of deviation.",
+    "simpleExplanation": "The 'la' reinforces the negation already implied in 'ghayri' so there is no ambiguity.",
+    "pattern": "حرف عطف (وَ) + حرف نفي مؤكد (لَا)",
+    "grammaticalRole": "Conjunction plus emphatic negative particle (لا زائدة لتوكيد النفي).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Al-Tabari notes that Arab grammarians add 'la' after 'ghayri' to confirm negation distinctly for the second group so neither group is confused with the guided.",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Fatihah 1:7", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "001:007:009": {
+    "id": "001:007:009",
+    "contextualMeaning": "Those who go astray — those who act or worship without sound guidance and lose the straight road.",
+    "simpleExplanation": "Active participle from ض-ل-ل (straying from the path), warning against sincerity or zeal detached from revealed truth.",
+    "pattern": "فَاعِلِين (sound plural active participle of doubled root ض-ل-ل)",
+    "grammaticalRole": "Genitive noun conjoined to 'al-maghdub' (معطوف مجرور بالياء).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Ibn Kathir and al-Sa'di summarize the closing contrast of Al-Fatihah: the guided combine beneficial knowledge with righteous deeds; those who incur wrath abandon action despite knowing truth; those who go astray act in ignorance without sound knowledge.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Fatihah 1:7", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Fatihah 1:7", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "002:255:006": {
+    "id": "002:255:006",
+    "contextualMeaning": "The Ever-Living — the One whose life is absolute, eternal, self-existent, never preceded by non-existence and never touched by death or deficiency.",
+    "simpleExplanation": "Al-Hayy expresses Allah's perfect, timeless life from which all living things derive their existence.",
+    "pattern": "فَعْل / الصفة المشبهة (intensive permanent attribute)",
+    "grammaticalRole": "Nominative predicate (خبر ثان مرفوع).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Ibn Kathir and al-Sa'di explain that pairing 'Al-Hayy' with 'Al-Qayyum' encompasses all Allah's Names of Essence and Action: Al-Hayy signifies complete intrinsic perfection of life, knowledge, power, and hearing.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Baqarah 2:255 (Ayat al-Kursi)", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Baqarah 2:255", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "002:255:007": {
+    "id": "002:255:007",
+    "contextualMeaning": "The Self-Subsisting Sustainer of all creation — the One who needs nothing yet sustains every atom in existence.",
+    "simpleExplanation": "Combines two realities: Allah stands completely independent of everything, while every single creature depends totally on Him at every instant.",
+    "pattern": "فَيْعُول (hyper-intensive attribute from root ق-و-م)",
+    "grammaticalRole": "Nominative predicate/adjective (خبر ثالث أو نعت مرفوع).",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Al-Tabari cites Mujahid and Ibn 'Abbas explaining Al-Qayyum as 'the One who manages and upholds all things without ever diminishing or changing'. Al-Sa'di writes: He subsists by Himself and every inhabitant of the heavens and earth subsists through Him.",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Baqarah 2:255", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Baqarah 2:255", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "002:255:042": {
+    "id": "002:255:042",
+    "contextualMeaning": "His Kursi (Footstool / Sovereign Seat) — an immense created reality encompassing the seven heavens and the earth.",
+    "simpleExplanation": "Demonstrates the sheer majesty of Allah: all seven heavens and the earth together are like a small ring thrown in a vast desert compared to the Kursi.",
+    "pattern": "فُعْلِيّ",
+    "grammaticalRole": "Nominative subject (فاعل مرفوع) of the verb 'wasi'a' (extends/encompasses).",
+    "alternativeMeanings": [
+      {
+        "meaning": "The real Footstool before Allah's Throne ('Arsh) — reported from Ibn Mas'ud, Abu Dharr, and Ibn 'Abbas (in one narration) and favored by Ibn Kathir.",
+        "explanation": "Distinguished from the 'Arsh (Throne), which is even greater."
+      },
+      {
+        "meaning": "His Knowledge ('Ilm) — reported in a narration from Ibn 'Abbas and noted by al-Tabari.",
+        "explanation": "Al-Tabari records both classical narrations and analyzes their linguistic basis."
+      }
+    ],
+    "tafsirAnalysis": "Al-Tabari presents the classical reports from the Salaf regarding 'Kursiyyuhu' (both 'the Footstool' and 'His Knowledge/Dominion'). Ibn Kathir emphasizes that the Kursi is distinct from and smaller than the 'Arsh (Throne), citing authentic narrations illustrating how vast the Kursi is relative to the heavens and earth.",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Baqarah 2:255", "scope": "word" },
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Baqarah 2:255", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "103:001:001": {
+    "id": "103:001:001",
+    "contextualMeaning": "By Time (Al-'Asr) — Allah swears by passing time and human lifespan, drawing attention to its priceless, irreversible value.",
+    "simpleExplanation": "Time is the capital of every human life; when the oath is sworn by 'Al-'Asr', it signals that what follows is a solemn truth about how human beings spend their lives.",
+    "pattern": "حرف قسم (وَ) + فَعْل (مجرور)",
+    "grammaticalRole": "Oath particle (واو القسم) + noun in the genitive case (مقسم به مجرور).",
+    "alternativeMeanings": [
+      {
+        "meaning": "Passing time / era / human age (الدهر والزمان) — view of Ibn 'Abbas and the majority of commentators.",
+        "explanation": "Matches the next verse: 'Indeed, mankind is in loss' — i.e., as their time passes."
+      },
+      {
+        "meaning": "The late afternoon / 'Asr prayer time — reported from Qatadah and Muqatil.",
+        "explanation": "A specific noble time of day symbolizing the closing portion of work."
+      }
+    ],
+    "tafsirAnalysis": "Ibn Kathir explains 'Al-'Asr' as the span of time in which the deeds of the children of Adam take place, both good and evil. Al-Qurtubi notes both 'time in general' and 'the afternoon period' and explains why an oath by time underscores urgency.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-'Asr 103:1", "scope": "word" },
+      { "book": "Tafsir al-Qurtubi", "author": "Imam al-Qurtubi", "section": "Surah Al-'Asr 103:1", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "108:001:003": {
+    "id": "108:001:003",
+    "contextualMeaning": "Al-Kawthar — abundant, overflowing good in both worlds, and specifically the blessed river granted to the Prophet ﷺ in Paradise.",
+    "simpleExplanation": "Formed on the intensive Arabic pattern 'faw'al' from ك-ث-ر (abundance), signifying limitless, overflowing goodness.",
+    "pattern": "فَوْعَل (intensive noun pattern denoting abundance)",
+    "grammaticalRole": "Second direct object (مفعول به ثان منصوب) of 'a'tayna'.",
+    "alternativeMeanings": [
+      {
+        "meaning": "A specific river in Paradise whose banks are gold and whose water is whiter than milk and sweeter than honey — authentically reported from the Prophet ﷺ (Sahih Muslim).",
+        "explanation": "The primary specific meaning affirmed by Ibn Kathir."
+      },
+      {
+        "meaning": "Abundant goodness (al-khayr al-kathir) encompassing prophethood, the Quran, followers, and the river — reported from Ibn 'Abbas.",
+        "explanation": "Ibn Kathir reconciles both: the river in Paradise is part of the abundant goodness gifted to him ﷺ."
+      }
+    ],
+    "tafsirAnalysis": "Al-Tabari and Ibn Kathir present both the authentic Hadith identifying Al-Kawthar as a river in Paradise and Ibn 'Abbas's comprehensive explanation 'abundant good', showing they complement rather than contradict each other.",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Kawthar 108:1", "scope": "word" },
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Kawthar 108:1", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "112:001:004": {
+    "id": "112:001:004",
+    "contextualMeaning": "The One (Ahad) — uniquely and indivisibly One, having no peer, partner, rival, or likeness.",
+    "simpleExplanation": "'Ahad' is stronger and more absolute than 'Wahid': it affirms that Allah cannot be numbered alongside others or divided into parts.",
+    "pattern": "فَعَل (from أ-ح-د, originally وَحَد)",
+    "grammaticalRole": "Second nominative predicate (خبر ثان مرفوع) or apposition to 'Allah'.",
+    "alternativeMeanings": [],
+    "tafsirAnalysis": "Ibn Kathir explains 'Ahad' as 'the One who has no peer, no assistant, no rival, no equal, and none like Him'. Al-Baghawi and al-Qurtubi explain the linguistic nuance between Wahid (one in number) and Ahad (uniquely singular in essence, admitting no equal).",
+    "sources": [
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Ikhlas 112:1", "scope": "word" },
+      { "book": "Tafsir al-Qurtubi", "author": "Imam al-Qurtubi", "section": "Surah Al-Ikhlas 112:1", "scope": "word" }
+    ],
+    "status": "approved"
+  },
+  "112:002:002": {
+    "id": "112:002:002",
+    "contextualMeaning": "The Eternal, Absolute Refuge — the Master complete in majesty upon whom all creation depends for every need, while He depends on none.",
+    "simpleExplanation": "One of the richest single words in the Quran, combining total self-sufficiency with being the sole refuge every creature turns to.",
+    "pattern": "فَعَل",
+    "grammaticalRole": "Nominative predicate (خبر مرفوع).",
+    "alternativeMeanings": [
+      {
+        "meaning": "The Master upon whom all creation relies in their needs (السيد الذي يُصمد إليه في الحوائج) — reported from Ibn 'Abbas.",
+        "explanation": "From the Arabic verb samada (to intend/turn toward a leader or refuge)."
+      },
+      {
+        "meaning": "The One who has no hollowness/interior need (الذي لا جوف له) — reported from Mujahid and 'Ikrimah, meaning He neither eats, drinks, nor changes.",
+        "explanation": "Closely linked to the next verse: 'He neither begets nor is born'."
+      },
+      {
+        "meaning": "The Everlasting One who remains after all creation perishes — reported from al-Hasan and Qatadah.",
+        "explanation": "Al-Tabari and Ibn Kathir explain that all these classical meanings are true and unite in Allah's perfection."
+      }
+    ],
+    "tafsirAnalysis": "Al-Tabari lists the authentic statements of the Companions and Tabi'un on 'Al-Samad' and shows they fall into three complementary facets: supreme Lordship, complete self-sufficiency without need, and being the sole refuge of creation. Al-Sa'di summarizes it as 'the One perfect in all attributes of greatness to whom all creatures turn in all their needs'.",
+    "sources": [
+      { "book": "Tafsir al-Tabari", "author": "Imam al-Tabari", "section": "Surah Al-Ikhlas 112:2", "scope": "word" },
+      { "book": "Tafsir Ibn Kathir", "author": "Hafiz Ibn Kathir", "section": "Surah Al-Ikhlas 112:2", "scope": "word" },
+      { "book": "Tafsir al-Sa'di", "author": "Shaykh al-Sa'di", "section": "Surah Al-Ikhlas 112:2", "scope": "word" }
+    ],
+    "status": "approved"
+  }
+}

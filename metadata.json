@@ -1,0 +1,8 @@
+{
+  "name": "Al-Bayan — Quran Reader & Word-by-Word Tafsir",
+  "description": "Complete Mushaf Quran reader with word-by-word linguistic morphology, classical tafsir intelligence, synchronized audio recitation, and offline study.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
