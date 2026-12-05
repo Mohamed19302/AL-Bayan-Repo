@@ -496,7 +496,14 @@ export function MushafReader({
   const headerHizbQuarter = firstVisibleAyah ? metadata.hizbQuarters.find((hq) => hq.quarter === firstVisibleAyah.hq) : null;
 
   return (
-    <div ref={readerContainerRef} className="mx-auto w-full max-w-[920px] pb-36 sm:pb-24">
+    <div
+      ref={readerContainerRef}
+      className={
+        isFullscreen
+          ? 'mx-auto w-full max-w-none pb-36 sm:pb-28'
+          : 'mx-auto w-full max-w-[920px] pb-36 sm:pb-24'
+      }
+    >
       {/* Compact Quiet Reading Controls Ribbon */}
       <div
         className={`no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-3 py-2 text-xs backdrop-blur ${
@@ -684,7 +691,11 @@ export function MushafReader({
       )}
 
       {/* Main Sacred Mushaf Sheet */}
-      <article className="mushaf-frame mushaf-double-rule rounded-2xl px-3.5 py-5 sm:px-10 sm:py-9">
+      <article
+        className={`mushaf-frame mushaf-double-rule rounded-2xl ${
+          isFullscreen ? 'px-4 py-5 sm:px-8 sm:py-7 lg:px-14' : 'px-3.5 py-5 sm:px-10 sm:py-9'
+        }`}
+      >
         {/* Mushaf Top Folio Info */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-1.5 border-b border-[var(--border-subtle)] pb-3 text-[11px] text-[var(--text-secondary)] sm:mb-5 sm:text-xs">
           <span>
@@ -750,7 +761,7 @@ export function MushafReader({
                       lineHeight: Math.max(settings.lineSpacing, 2.35),
                       wordSpacing: '0.06em',
                     }}
-                    className={`${fontClass} text-start text-[var(--text-primary)]`}
+                    className={`${fontClass} ${isFullscreen ? 'text-justify' : 'text-start'} text-[var(--text-primary)]`}
                   >
                     {ayahs.map((ayah) => {
                       const hlColor = highlightMap.get(ayah.k);

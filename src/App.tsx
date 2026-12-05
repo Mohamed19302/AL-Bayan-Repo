@@ -589,8 +589,12 @@ export default function App() {
               isCssFullscreen ? 'mushaf-fullscreen-active' : ''
             }`}
           >
-            <div className="flex flex-col items-start justify-center gap-6 lg:flex-row">
-              <div className="w-full min-w-0 shrink-0 lg:shrink lg:flex-1">
+            <div
+              className={`flex flex-col items-start justify-center gap-5 ${
+                isFullscreen ? 'md:flex-row' : 'lg:flex-row lg:gap-6'
+              }`}
+            >
+              <div className={`w-full min-w-0 shrink-0 ${isFullscreen ? 'md:shrink md:flex-1' : 'lg:shrink lg:flex-1'}`}>
                 <MushafReader
                   settings={settings}
                   wordExplainLang={wordExplainLang}
@@ -665,6 +669,7 @@ export default function App() {
                   rootMeanings={wordExplainLang === 'ar' ? rootMeaningsAr : rootMeaningsEn}
                   curatedTafsirMap={wordExplainLang === 'ar' ? curatedAr : curatedEn}
                   isSavedWord={savedWords.some((sw) => sw.wordId === selectedWordState.word.id)}
+                  isFullscreen={isFullscreen}
                   onClose={() => setSelectedWordState(null)}
                   onChangeMode={(m) => setSettings((prev) => ({...prev, wordPanelMode: m}))}
                   onToggleSaveWord={handleToggleSaveWord}

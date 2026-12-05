@@ -50,6 +50,7 @@ interface WordTafsirPanelProps {
   rootMeanings: Record<string, string>;
   curatedTafsirMap: Record<string, CuratedTafsirEntry>;
   isSavedWord: boolean;
+  isFullscreen?: boolean;
   onClose: () => void;
   onChangeMode: (mode: WordPanelMode) => void;
   onToggleSaveWord: (summary: string) => void;
@@ -109,6 +110,7 @@ export function WordTafsirPanel({
   rootMeanings,
   curatedTafsirMap,
   isSavedWord,
+  isFullscreen = false,
   onClose,
   onChangeMode,
   onToggleSaveWord,
@@ -342,11 +344,20 @@ export function WordTafsirPanel({
     <>
       <aside
         aria-label={t.wordSelectedLabel}
-        className="no-print fixed inset-x-0 bottom-0 z-[75] max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-2xl lg:sticky lg:top-[16px] lg:inset-auto lg:h-[calc(100vh-80px)] lg:max-h-none lg:w-[440px] lg:shrink-0 lg:rounded-2xl lg:border"
+        className={`no-print fixed inset-x-0 bottom-0 z-[75] max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-2xl ${
+          isFullscreen
+            ? 'md:sticky md:top-[12px] md:inset-auto md:h-[calc(100vh-112px)] md:max-h-none md:w-[340px] lg:w-[430px] xl:w-[460px] md:shrink-0 md:rounded-2xl md:border'
+            : 'lg:sticky lg:top-[16px] lg:inset-auto lg:h-[calc(100vh-80px)] lg:max-h-none lg:w-[440px] lg:shrink-0 lg:rounded-2xl lg:border'
+        }`}
       >
         {/* Sticky Panel Header with Word Identity & Simple/Advanced Mode Toggle */}
-        <div className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-4 py-3 backdrop-blur sm:px-5 sm:py-4">
-          <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[var(--border-subtle)] lg:hidden" aria-hidden="true" />
+        <div className={`sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-4 py-3 backdrop-blur sm:px-5 sm:py-4`}>
+          <div
+            className={`mx-auto mb-2.5 h-1 w-10 rounded-full bg-[var(--border-subtle)] ${
+              isFullscreen ? 'md:hidden' : 'lg:hidden'
+            }`}
+            aria-hidden="true"
+          />
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
