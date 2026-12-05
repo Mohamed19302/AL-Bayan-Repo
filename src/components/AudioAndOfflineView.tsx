@@ -165,12 +165,22 @@ export function AudioAndOfflineView({
               <div className="text-sm font-semibold text-[var(--text-primary)]">{t.installApp}</div>
               <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                 {isAr
-                  ? 'ثبّت التطبيق مباشرةً على الكمبيوتر (Windows / Mac) أو الهاتف (Android / iOS) كبرنامج مستقل يعمل دون إنترنت.'
-                  : 'Install directly onto Windows/Mac desktop or Android/iOS phones as a standalone offline app.'}
+                  ? 'ثبّت التطبيق مباشرةً على الكمبيوتر (Windows / Mac) أو الهاتف (Android / iOS) كبرنامج مستقل يعمل دون إنترنت، أو حمّل حزمة بناء .exe و .apk.'
+                  : 'Install directly onto Windows/Mac desktop or Android/iOS phones as a standalone offline app, or download the native .exe & .apk build kit.'}
               </p>
             </div>
           </div>
-          <PWAInstallButton language={language} />
+          <div className="flex flex-wrap items-center gap-2">
+            <PWAInstallButton language={language} />
+            <a
+              href="/api/downloads/native-build-kit.zip"
+              download="Al-Bayan-Quran-Native-Build-Kit.zip"
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--accent-primary)] bg-[var(--surface-card)] px-3 py-2 text-xs font-medium text-[var(--accent-primary)] transition hover:bg-[var(--accent-soft)]"
+            >
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              <span>{isAr ? 'تحميل حزمة .exe / .apk (.zip)' : 'Download .exe / .apk Kit (.zip)'}</span>
+            </a>
+          </div>
         </div>
 
         <div className="mt-3 grid gap-2 border-t border-[var(--accent-primary)]/20 pt-3 text-xs text-[var(--text-secondary)] sm:grid-cols-2">
@@ -178,12 +188,12 @@ export function AudioAndOfflineView({
             <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
             <div>
               <div className="font-semibold text-[var(--text-primary)]">
-                {isAr ? 'تثبيت فوري على Windows / Chrome / Edge' : 'Windows Desktop App (.exe / PWA)'}
+                {isAr ? 'تطبيق Windows (.exe / PWA)' : 'Windows Desktop App (.exe / PWA)'}
               </div>
               <p className="mt-0.5 text-[11px] leading-relaxed">
                 {isAr
-                  ? 'اضغط زر «تثبيت» أعلاه أو أيقونة التثبيت في شريط المتصفح. ولتصدير ملف .exe مستقل، استخدم مجلد packaging/electron.'
-                  : 'Click Install above or browser address bar icon. For a standalone NSIS .exe installer, build from packaging/electron.'}
+                  ? 'التثبيت الفوري متاح عبر المتصفح (Chrome / Edge). ولتوليد ملف setup.exe على جهاز ويندوز شغّل build-windows-exe.bat داخل الحزمة المحمّلة.'
+                  : 'Install immediately via Chrome/Edge, or run packaging/electron/build-windows-exe.bat on Windows (or GitHub Actions) to compile the .exe installer.'}
               </p>
             </div>
           </div>
@@ -191,12 +201,12 @@ export function AudioAndOfflineView({
             <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
             <div>
               <div className="font-semibold text-[var(--text-primary)]">
-                {isAr ? 'تثبيت فوري على Android / iPhone' : 'Android & iOS App (.apk / PWA)'}
+                {isAr ? 'تطبيق Android / iPhone (.apk / PWA)' : 'Android & iOS App (.apk / PWA)'}
               </div>
               <p className="mt-0.5 text-[11px] leading-relaxed">
                 {isAr
-                  ? 'على أندرويد اختر «تثبيت التطبيق» من Chrome، وعلى آيفون اختر «إضافة إلى الشاشة الرئيسية». وملفات APK جاهزة في packaging/capacitor.'
-                  : 'Install from Chrome on Android or Safari Add to Home Screen on iOS. Capacitor Android .apk config is ready in packaging/capacitor.'}
+                  ? 'تثبيت فوري على أندرويد وآيفون عبر المتصفح. ولتصدير ملف APK محلياً مع Android SDK شغّل build-android-apk.bat أو سير عمل GitHub Actions.'
+                  : 'Install from Chrome on Android or Safari Add to Home Screen on iOS, or compile a standalone .apk via packaging/capacitor/build-android-apk.bat or GitHub Actions.'}
               </p>
             </div>
           </div>
