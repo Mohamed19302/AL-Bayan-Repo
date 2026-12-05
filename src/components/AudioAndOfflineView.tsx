@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
-import type {AudioChapterPayload, AudioPlaylist, QuranMetadata, UILanguage} from '../types/quran';
+import type {AudioPlaylist, QuranMetadata, UILanguage} from '../types/quran';
 import {UI_COPY} from '../lib/i18n';
 import {
   clearOfflineSurahWords,
@@ -22,9 +22,15 @@ import {
   listOfflineAudioKeys,
   listOfflineSurahIds,
   listOfflineTranslations,
-  saveOfflineAudioChapter,
 } from '../lib/offlineDb';
-import {loadSurahWords, loadTranslation, RECITERS, TRANSLATION_CATALOG} from '../lib/quranData';
+import {
+  cacheCoreOfflineBundle,
+  downloadAudioChapterOffline,
+  loadSurahWords,
+  loadTranslation,
+  RECITERS,
+  TRANSLATION_CATALOG,
+} from '../lib/quranData';
 import {toArabicDigits} from '../lib/arabic';
 import {PWAInstallButton} from './PWAInstallButton';
 
@@ -59,17 +65,35 @@ export function AudioAndOfflineView({
   const [downloadedAudio, setDownloadedAudio] = useState<Array<{key: string; reciterId: number; chapter: number; size: number}>>([]);
   const [storageEstimate, setStorageEstimate] = useState<{usedMb: number; quotaMb: number} | null>(null);
 
-  // Batch download task with Pause / Resume / Cancel
+  // Batch Quran download task with Pause / Resume / Cancel
   const [dlStatus, setDlStatus] = useState<'idle' | 'downloading' | 'paused'>('idle');
   const [dlProgress, setDlProgress] = useState({done: 0, total: 114});
+  const [quranError, setQuranError] = useState<string | null>(null);
   const dlControlRef = useRef<{paused: boolean; cancelled: boolean; nextIndex: number}>({
     paused: false,
     cancelled: false,
     nextIndex: 1,
   });
 
+  // Translations download state
+  const [downloadingTransId, setDownloadingTransId] = useState<string | null>(null);
+  const [downloadingAllTrans, setDownloadingAllTrans] = useState(false);
+  const [transError, setTransError] = useState<string | null>(null);
+
+  // Audio download state (single surah or batch)
   const [audioSurahPick, setAudioSurahPick] = useState(currentSurahId);
   const [audioDownloading, setAudioDownloading] = useState(false);
+  const [audioBatchStatus, setAudioBatchStatus] = useState<'idle' | 'downloading' | 'paused'>('idle');
+  const [audioBatchProgress, setAudioBatchProgress] = useState({done: 0, total: 0, start: 1, end: 114});
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const audioBatchControlRef = useRef<{paused: boolean; cancelled: boolean; nextChapter: number; endChapter: number; reciterId: number}>({
+    paused: false,
+    cancelled: false,
+    nextChapter: 1,
+    endChapter: 114,
+    reciterId: activeReciterId,
+  });
+
   const [newPlaylistName, setNewPlaylistName] = useState('');
 
   const refreshInventory = async () => {
@@ -99,8 +123,21 @@ export function AudioAndOfflineView({
 
   const runBatchSurahDownload = async (startFrom = 1) => {
     dlControlRef.current = {paused: false, cancelled: false, nextIndex: startFrom};
+    setQuranError(null);
     setDlStatus('downloading');
     setDlProgress({done: startFrom - 1, total: 114});
+
+    try {
+      await cacheCoreOfflineBundle();
+    } catch {
+      setQuranError(
+        isAr
+          ? 'تعذر تحميل ملفات القرآن الأساسية. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.'
+          : 'Unable to cache core Quran datasets. Check your internet connection and retry.',
+      );
+      setDlStatus('idle');
+      return;
+    }
 
     for (let s = startFrom; s <= 114; s += 1) {
       if (dlControlRef.current.cancelled) {
@@ -112,8 +149,20 @@ export function AudioAndOfflineView({
         setDlStatus('paused');
         return;
       }
-      await loadSurahWords(s).catch(() => undefined);
-      setDlProgress({done: s, total: 114});
+      try {
+        await loadSurahWords(s);
+        setDlProgress({done: s, total: 114});
+      } catch {
+        setQuranError(
+          isAr
+            ? `توقف التحميل عند السورة ${toArabicDigits(s)}. تأكد من الاتصال بالإنترنت واضغط استئناف.`
+            : `Download paused at Surah ${s}. Check your internet connection and resume.`,
+        );
+        dlControlRef.current.nextIndex = s;
+        setDlStatus('paused');
+        await refreshInventory();
+        return;
+      }
     }
 
     if (!dlControlRef.current.cancelled && !dlControlRef.current.paused) {
@@ -122,20 +171,112 @@ export function AudioAndOfflineView({
     await refreshInventory();
   };
 
+  const handleDownloadTranslation = async (id: string) => {
+    setTransError(null);
+    setDownloadingTransId(id);
+    try {
+      await loadTranslation(id);
+      await refreshInventory();
+    } catch {
+      setTransError(
+        isAr
+          ? 'تعذر تحميل الترجمة/التفسير. تأكد من اتصالك بالإنترنت.'
+          : 'Unable to download translation. Check your internet connection.',
+      );
+    } finally {
+      setDownloadingTransId(null);
+    }
+  };
+
+  const handleDownloadAllTranslations = async () => {
+    setTransError(null);
+    setDownloadingAllTrans(true);
+    try {
+      for (const tr of TRANSLATION_CATALOG) {
+        await loadTranslation(tr.id);
+      }
+      await refreshInventory();
+    } catch {
+      setTransError(
+        isAr
+          ? 'تعذر تحميل بعض الترجمات. تأكد من اتصالك بالإنترنت.'
+          : 'Unable to download all translations. Check your internet connection.',
+      );
+    } finally {
+      setDownloadingAllTrans(false);
+    }
+  };
+
   const handleDownloadAudioChapter = async () => {
+    setAudioError(null);
     setAudioDownloading(true);
     try {
-      const res = await fetch(`/api/audio/chapter?reciterId=${activeReciterId}&chapter=${audioSurahPick}`);
-      if (!res.ok) return;
-      const meta = (await res.json()) as AudioChapterPayload;
-      const audioRes = await fetch(meta.audioUrl);
-      if (!audioRes.ok) return;
-      const blob = await audioRes.blob();
-      await saveOfflineAudioChapter(activeReciterId, audioSurahPick, blob, meta);
+      await downloadAudioChapterOffline(activeReciterId, audioSurahPick);
       await refreshInventory();
+    } catch (err) {
+      setAudioError(
+        err instanceof Error
+          ? err.message
+          : isAr
+            ? 'تعذر تحميل تلاوة هذه السورة. جرّب قارئاً آخر أو تأكد من الاتصال.'
+            : 'Unable to download this Surah audio. Try another reciter or check your connection.',
+      );
     } finally {
       setAudioDownloading(false);
     }
+  };
+
+  const runBatchAudioDownload = async (startChapter: number, endChapter: number, reciterId = activeReciterId) => {
+    const total = endChapter - startChapter + 1;
+    audioBatchControlRef.current = {
+      paused: false,
+      cancelled: false,
+      nextChapter: startChapter,
+      endChapter,
+      reciterId,
+    };
+    setAudioError(null);
+    setAudioBatchStatus('downloading');
+    setAudioBatchProgress({done: 0, total, start: startChapter, end: endChapter});
+
+    let completed = 0;
+    for (let ch = startChapter; ch <= endChapter; ch += 1) {
+      if (audioBatchControlRef.current.cancelled) {
+        setAudioBatchStatus('idle');
+        break;
+      }
+      if (audioBatchControlRef.current.paused) {
+        audioBatchControlRef.current.nextChapter = ch;
+        setAudioBatchStatus('paused');
+        await refreshInventory();
+        return;
+      }
+      try {
+        await downloadAudioChapterOffline(reciterId, ch);
+        completed += 1;
+        setAudioBatchProgress({done: completed, total, start: startChapter, end: endChapter});
+        if (ch % 3 === 0 || ch === endChapter) {
+          await refreshInventory();
+        }
+      } catch (err) {
+        setAudioError(
+          err instanceof Error
+            ? err.message
+            : isAr
+              ? `تعذر تحميل السورة ${toArabicDigits(ch)}.`
+              : `Failed downloading Surah ${ch}.`,
+        );
+        audioBatchControlRef.current.nextChapter = ch;
+        setAudioBatchStatus('paused');
+        await refreshInventory();
+        return;
+      }
+    }
+
+    if (!audioBatchControlRef.current.cancelled && !audioBatchControlRef.current.paused) {
+      setAudioBatchStatus('idle');
+    }
+    await refreshInventory();
   };
 
   const handleCreatePlaylist = (e: React.FormEvent) => {
@@ -151,6 +292,11 @@ export function AudioAndOfflineView({
     onSavePlaylists([pl, ...playlists]);
     setNewPlaylistName('');
   };
+
+  const activeReciterObj = RECITERS.find((r) => r.id === activeReciterId);
+  const currentAudioDownloaded = downloadedAudio.some(
+    (a) => a.reciterId === activeReciterId && a.chapter === audioSurahPick,
+  );
 
   return (
     <div className="mx-auto max-w-[960px] space-y-5 pb-36 sm:space-y-6 sm:pb-28">
@@ -406,16 +552,34 @@ export function AudioAndOfflineView({
               </div>
             </div>
           )}
+
+          {quranError && (
+            <p className="text-xs text-rose-600">{quranError}</p>
+          )}
         </div>
 
         {/* Translations Pack */}
-        <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-[var(--text-secondary)] uppercase">
-            {isAr ? 'التفاسير والترجمات المحمّلة' : 'Translations & Tafsir Packages'}
-          </h3>
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold text-[var(--text-secondary)] uppercase">
+              {isAr ? 'التفاسير والترجمات المحمّلة' : 'Translations & Tafsir Packages'}
+            </h3>
+            {downloadedTranslations.length < TRANSLATION_CATALOG.length && (
+              <button
+                type="button"
+                disabled={downloadingAllTrans}
+                onClick={handleDownloadAllTranslations}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--accent-primary)] bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--accent-primary)] disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{downloadingAllTrans ? '...' : isAr ? 'تحميل جميع الترجمات' : 'Download All'}</span>
+              </button>
+            )}
+          </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {TRANSLATION_CATALOG.map((tr) => {
               const isCached = downloadedTranslations.includes(tr.id);
+              const isBusy = downloadingTransId === tr.id || (downloadingAllTrans && !isCached);
               return (
                 <div key={tr.id} className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] px-3 py-2.5 text-xs">
                   <span>{isAr ? tr.nameAr : tr.nameEn}</span>
@@ -432,6 +596,7 @@ export function AudioAndOfflineView({
                           await refreshInventory();
                         }}
                         className="text-[var(--text-secondary)] hover:text-rose-600"
+                        aria-label={t.remove}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -439,28 +604,46 @@ export function AudioAndOfflineView({
                   ) : (
                     <button
                       type="button"
-                      onClick={async () => {
-                        await loadTranslation(tr.id);
-                        await refreshInventory();
-                      }}
-                      className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 hover:bg-[var(--surface-elevated)]"
+                      disabled={isBusy}
+                      onClick={() => handleDownloadTranslation(tr.id)}
+                      className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 hover:bg-[var(--surface-elevated)] disabled:opacity-50"
                     >
-                      {isAr ? 'تحميل' : 'Download'}
+                      {isBusy ? '...' : isAr ? 'تحميل' : 'Download'}
                     </button>
                   )}
                 </div>
               );
             })}
           </div>
+          {transError && <p className="text-xs text-rose-600">{transError}</p>}
         </div>
 
         {/* Audio Surah Downloads */}
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold text-[var(--text-secondary)] uppercase">
-              {isAr ? 'تحميل تلاوة سورة للاستماع دون اتصال' : 'Offline Audio Downloads'}
-            </h3>
+            <div>
+              <h3 className="text-xs font-semibold text-[var(--text-secondary)] uppercase">
+                {isAr ? 'تحميل التلاوات الصوتية للاستماع دون اتصال' : 'Offline Audio Downloads'}
+              </h3>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                {isAr
+                  ? `القارئ المحدد للتحميل: ${activeReciterObj?.nameAr || ''}`
+                  : `Selected reciter: ${activeReciterObj?.nameEn || ''}`}
+              </p>
+            </div>
             <div className="flex w-full flex-wrap items-center gap-2 text-xs sm:w-auto">
+              <select
+                value={activeReciterId}
+                onChange={(e) => onSelectReciter(Number(e.target.value))}
+                aria-label={t.reciterLabel}
+                className="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-2.5 py-1.5 sm:max-w-[200px]"
+              >
+                {RECITERS.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {isAr ? r.nameAr : r.nameEn}
+                  </option>
+                ))}
+              </select>
               <select
                 value={audioSurahPick}
                 onChange={(e) => setAudioSurahPick(Number(e.target.value))}
@@ -474,15 +657,121 @@ export function AudioAndOfflineView({
               </select>
               <button
                 type="button"
-                disabled={audioDownloading}
+                disabled={audioDownloading || audioBatchStatus === 'downloading' || currentAudioDownloaded}
                 onClick={handleDownloadAudioChapter}
                 className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 font-medium text-white disabled:opacity-50"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>{audioDownloading ? '...' : isAr ? 'تحميل التلاوة' : 'Download Audio'}</span>
+                <span>
+                  {audioDownloading
+                    ? isAr
+                      ? 'جارٍ التحميل...'
+                      : 'Downloading...'
+                    : currentAudioDownloaded
+                      ? t.downloaded
+                      : isAr
+                        ? 'تحميل السورة'
+                        : 'Download Surah'}
+                </span>
               </button>
             </div>
           </div>
+
+          {/* Batch Audio Download Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)] p-3 text-xs">
+            <span className="text-[var(--text-secondary)]">
+              {isAr
+                ? 'تحميل مجموعات السور صوتياً بصوت القارئ المحدد:'
+                : 'Batch download Surah audio for selected reciter:'}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {audioBatchStatus === 'idle' && (
+                <>
+                  <button
+                    type="button"
+                    disabled={audioDownloading}
+                    onClick={() => runBatchAudioDownload(78, 114, activeReciterId)}
+                    className="rounded-lg border border-[var(--accent-primary)] bg-[var(--accent-soft)] px-2.5 py-1 font-medium text-[var(--accent-primary)] hover:opacity-90 disabled:opacity-50"
+                  >
+                    {isAr ? 'تحميل جزء عمّ (٧٨–١١٤)' : 'Download Juz ‘Amma (78–114)'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={audioDownloading}
+                    onClick={() => runBatchAudioDownload(1, 114, activeReciterId)}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] disabled:opacity-50"
+                  >
+                    {isAr ? 'تحميل المصحف كاملاً (١–١١٤)' : 'Download Full Quran (1–114)'}
+                  </button>
+                </>
+              )}
+              {audioBatchStatus === 'downloading' && (
+                <>
+                  <span className="font-mono-code text-[11px] text-[var(--accent-primary)]">
+                    {audioBatchProgress.done} / {audioBatchProgress.total}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioBatchControlRef.current.paused = true;
+                    }}
+                    className="flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1"
+                  >
+                    <Pause className="h-3.5 w-3.5" />
+                    <span>{t.pause}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioBatchControlRef.current.cancelled = true;
+                    }}
+                    className="flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>{t.cancel}</span>
+                  </button>
+                </>
+              )}
+              {audioBatchStatus === 'paused' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      runBatchAudioDownload(
+                        audioBatchControlRef.current.nextChapter,
+                        audioBatchControlRef.current.endChapter,
+                        audioBatchControlRef.current.reciterId,
+                      )
+                    }
+                    className="rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 font-medium text-white"
+                  >
+                    {t.resume}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioBatchControlRef.current.cancelled = true;
+                      setAudioBatchStatus('idle');
+                    }}
+                    className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1"
+                  >
+                    {t.cancel}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {audioBatchStatus !== 'idle' && audioBatchProgress.total > 0 && (
+            <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-elevated)]">
+              <div
+                className="h-full bg-[var(--accent-primary)] transition-all"
+                style={{width: `${(audioBatchProgress.done / audioBatchProgress.total) * 100}%`}}
+              />
+            </div>
+          )}
+
+          {audioError && <p className="text-xs text-rose-600">{audioError}</p>}
 
           {downloadedAudio.length > 0 && (
             <div className="grid gap-2 sm:grid-cols-2">
@@ -490,25 +779,36 @@ export function AudioAndOfflineView({
                 const s = metadata.surahs.find((x) => x.id === item.chapter);
                 const r = RECITERS.find((x) => x.id === item.reciterId);
                 return (
-                  <div key={item.key} className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3 py-2 text-xs">
-                    <div>
-                      <div className="font-medium">
+                  <div key={item.key} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3 py-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">
                         {isAr ? `سورة ${s?.nameArabic}` : s?.nameSimple} · {(item.size / (1024 * 1024)).toFixed(1)} MB
                       </div>
-                      <div className="text-[11px] text-[var(--text-secondary)]">
+                      <div className="truncate text-[11px] text-[var(--text-secondary)]">
                         {isAr ? r?.nameAr : r?.nameEn}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await deleteOfflineAudioKey(item.key);
-                        await refreshInventory();
-                      }}
-                      className="text-[var(--text-secondary)] hover:text-rose-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onPlaySurah(item.chapter, item.reciterId)}
+                        className="rounded-md bg-[var(--accent-soft)] p-1.5 text-[var(--accent-primary)] hover:opacity-90"
+                        title={isAr ? 'تشغيل دون اتصال' : 'Play offline'}
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await deleteOfflineAudioKey(item.key);
+                          await refreshInventory();
+                        }}
+                        className="p-1 text-[var(--text-secondary)] hover:text-rose-600"
+                        aria-label={t.remove}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 );
               })}

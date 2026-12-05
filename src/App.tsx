@@ -115,13 +115,13 @@ export default function App() {
     Promise.all([
       loadQuranMetadata(),
       loadQuranUthmani(),
-      loadRootsIndex(),
-      loadRootMeanings('en'),
-      loadRootMeanings('ar'),
-      loadCuratedTafsir('en'),
-      loadCuratedTafsir('ar'),
-      loadTranslation('ar.muyassar'),
-      loadTranslation('en.sahih'),
+      loadRootsIndex().catch(() => ({})),
+      loadRootMeanings('en').catch(() => ({})),
+      loadRootMeanings('ar').catch(() => ({})),
+      loadCuratedTafsir('en').catch(() => ({})),
+      loadCuratedTafsir('ar').catch(() => ({})),
+      loadTranslation('ar.muyassar').catch(() => null),
+      loadTranslation('en.sahih').catch(() => null),
     ])
       .then(([meta, uth, roots, rmEn, rmAr, curEn, curAr, muyassar, enSahih]) => {
         setMetadata(meta);
@@ -234,11 +234,15 @@ export default function App() {
 
   // Load Translations whenever selection changes
   useEffect(() => {
-    loadTranslation(settings.primaryTranslation).then((d) => setPrimaryTranslationData(d));
+    loadTranslation(settings.primaryTranslation)
+      .then((d) => setPrimaryTranslationData(d))
+      .catch(() => setPrimaryTranslationData(null));
   }, [settings.primaryTranslation]);
 
   useEffect(() => {
-    loadTranslation(settings.comparisonTranslation).then((d) => setComparisonTranslationData(d));
+    loadTranslation(settings.comparisonTranslation)
+      .then((d) => setComparisonTranslationData(d))
+      .catch(() => setComparisonTranslationData(null));
   }, [settings.comparisonTranslation]);
 
   // Ensure word morphology is loaded for all Surahs appearing on current page (or current Surah)

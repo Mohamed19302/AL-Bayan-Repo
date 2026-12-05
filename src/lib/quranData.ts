@@ -11,11 +11,17 @@ import type {
 } from '../types/quran';
 import {normalizeArabicSearch} from './arabic';
 import {
+  getAllOfflineSurahWords,
+  getOfflineAudioChapter,
+  getOfflineCoreDataset,
   getOfflineSurahWords,
   getOfflineTranslation,
+  saveOfflineAudioChapter,
+  saveOfflineCoreDataset,
   saveOfflineSurahWords,
   saveOfflineTranslation,
 } from './offlineDb';
+import type {AudioChapterPayload} from '../types/quran';
 
 export const RECITERS: ReciterInfo[] = [
   {id: 7, nameAr: 'مشاري بن راشد العفاسي', nameEn: 'Mishary Rashid Alafasy', styleAr: 'مرتل', styleEn: 'Murattal'},
@@ -72,54 +78,86 @@ let curatedArCache: Record<string, CuratedTafsirEntry> | null = null;
 const surahWordsMemCache = new Map<number, SurahWordsMap>();
 const translationMemCache = new Map<string, TranslationDataset>();
 
+async function loadCoreJson<T>(dbKey: string, url: string, throwOnError: boolean): Promise<T> {
+  const offline = await getOfflineCoreDataset<T>(dbKey).catch(() => null);
+  if (offline) return offline;
+
+  const res = await fetch(url);
+  if (!res.ok) {
+    if (throwOnError) throw new Error(`Failed to load ${url}`);
+    return {} as T;
+  }
+  const data = (await res.json()) as T;
+  saveOfflineCoreDataset(dbKey, data).catch(() => undefined);
+  return data;
+}
+
 export async function loadQuranMetadata(): Promise<QuranMetadata> {
   if (metadataCache) return metadataCache;
-  const res = await fetch('/data/quran-metadata.json');
-  if (!res.ok) throw new Error('Failed to load Quran metadata');
-  metadataCache = (await res.json()) as QuranMetadata;
+  metadataCache = await loadCoreJson<QuranMetadata>('metadata', '/data/quran-metadata.json', true);
   return metadataCache;
 }
 
 export async function loadQuranUthmani(): Promise<QuranUthmaniDataset> {
   if (uthmaniCache) return uthmaniCache;
-  const res = await fetch('/data/quran-uthmani.json');
-  if (!res.ok) throw new Error('Failed to load canonical Uthmani text');
-  uthmaniCache = (await res.json()) as QuranUthmaniDataset;
+  uthmaniCache = await loadCoreJson<QuranUthmaniDataset>('uthmani', '/data/quran-uthmani.json', true);
   return uthmaniCache;
 }
 
 export async function loadRootsIndex(): Promise<Record<string, RootIndexEntry>> {
   if (rootsCache) return rootsCache;
-  const res = await fetch('/data/roots.json');
-  if (!res.ok) throw new Error('Failed to load Arabic roots index');
-  rootsCache = (await res.json()) as Record<string, RootIndexEntry>;
+  rootsCache = await loadCoreJson<Record<string, RootIndexEntry>>('roots', '/data/roots.json', true);
   return rootsCache;
 }
 
 export async function loadRootMeanings(lang: 'ar' | 'en'): Promise<Record<string, string>> {
   if (lang === 'ar') {
     if (rootMeaningsArCache) return rootMeaningsArCache;
-    const res = await fetch('/data/root-meanings-ar.json');
-    rootMeaningsArCache = res.ok ? await res.json() : {};
-    return rootMeaningsArCache!;
+    rootMeaningsArCache = await loadCoreJson<Record<string, string>>('root-meanings-ar', '/data/root-meanings-ar.json', false);
+    return rootMeaningsArCache;
   }
   if (rootMeaningsEnCache) return rootMeaningsEnCache;
-  const res = await fetch('/data/root-meanings.json');
-  rootMeaningsEnCache = res.ok ? await res.json() : {};
-  return rootMeaningsEnCache!;
+  rootMeaningsEnCache = await loadCoreJson<Record<string, string>>('root-meanings-en', '/data/root-meanings.json', false);
+  return rootMeaningsEnCache;
 }
 
 export async function loadCuratedTafsir(lang: 'ar' | 'en'): Promise<Record<string, CuratedTafsirEntry>> {
   if (lang === 'ar') {
     if (curatedArCache) return curatedArCache;
-    const res = await fetch('/data/curated-tafsir-ar.json');
-    curatedArCache = res.ok ? await res.json() : {};
-    return curatedArCache!;
+    curatedArCache = await loadCoreJson<Record<string, CuratedTafsirEntry>>('curated-tafsir-ar', '/data/curated-tafsir-ar.json', false);
+    return curatedArCache;
   }
   if (curatedEnCache) return curatedEnCache;
-  const res = await fetch('/data/curated-tafsir.json');
-  curatedEnCache = res.ok ? await res.json() : {};
-  return curatedEnCache!;
+  curatedEnCache = await loadCoreJson<Record<string, CuratedTafsirEntry>>('curated-tafsir-en', '/data/curated-tafsir.json', false);
+  return curatedEnCache;
+}
+
+export async function cacheCoreOfflineBundle(): Promise<void> {
+  await Promise.all([
+    loadQuranMetadata(),
+    loadQuranUthmani(),
+    loadRootsIndex(),
+    loadRootMeanings('ar'),
+    loadRootMeanings('en'),
+    loadCuratedTafsir('ar'),
+    loadCuratedTafsir('en'),
+  ]);
+  if (typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open('quran-data-cache');
+      await cache.addAll([
+        '/data/quran-metadata.json',
+        '/data/quran-uthmani.json',
+        '/data/roots.json',
+        '/data/root-meanings-ar.json',
+        '/data/root-meanings.json',
+        '/data/curated-tafsir-ar.json',
+        '/data/curated-tafsir.json',
+      ]);
+    } catch {
+      // Ignore Cache API errors if unavailable
+    }
+  }
 }
 
 export async function loadSurahWords(surahId: number): Promise<SurahWordsMap> {
@@ -132,7 +170,8 @@ export async function loadSurahWords(surahId: number): Promise<SurahWordsMap> {
     return offline;
   }
   const padded = String(surahId).padStart(3, '0');
-  const res = await fetch(`/data/words/${padded}.json`);
+  const url = `/data/words/${padded}.json`;
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to load Surah ${surahId} morphology`);
   const data = (await res.json()) as SurahWordsMap;
   surahWordsMemCache.set(surahId, data);
@@ -152,29 +191,79 @@ export async function loadTranslation(id: string): Promise<TranslationDataset | 
   const entry = TRANSLATION_CATALOG.find((t) => t.id === id);
   if (!entry) return null;
   const res = await fetch(entry.file);
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`Failed to load translation ${id}`);
   const data = (await res.json()) as TranslationDataset;
   translationMemCache.set(id, data);
   saveOfflineTranslation(id, data).catch(() => undefined);
   return data;
 }
 
+export async function downloadAudioChapterOffline(reciterId: number, chapter: number): Promise<void> {
+  const existing = await getOfflineAudioChapter(reciterId, chapter).catch(() => null);
+  if (existing) return;
+
+  const res = await fetch(`/api/audio/chapter?reciterId=${reciterId}&chapter=${chapter}`);
+  if (!res.ok) {
+    const errBody = (await res.json().catch(() => null)) as {error?: string} | null;
+    throw new Error(errBody?.error || `Metadata unavailable (${res.status})`);
+  }
+  const meta = (await res.json()) as AudioChapterPayload;
+
+  let blob: Blob | null = null;
+  try {
+    const directRes = await fetch(meta.audioUrl);
+    if (directRes.ok) {
+      blob = await directRes.blob();
+    }
+  } catch {
+    // Fall back to same-origin server audio stream proxy
+  }
+
+  if (!blob || blob.size < 1024) {
+    const proxyRes = await fetch(`/api/audio/stream?reciterId=${reciterId}&chapter=${chapter}`);
+    if (!proxyRes.ok) {
+      const errBody = (await proxyRes.json().catch(() => null)) as {error?: string} | null;
+      throw new Error(errBody?.error || `Audio download failed (${proxyRes.status})`);
+    }
+    blob = await proxyRes.blob();
+  }
+
+  if (!blob || blob.size < 1024) {
+    throw new Error('Downloaded audio file is empty');
+  }
+
+  await saveOfflineAudioChapter(reciterId, chapter, blob, meta);
+}
+
 export async function findWordOccurrences(word: QuranWord): Promise<{
   exactMatches: WordOccurrenceItem[];
   lemmaMatches: WordOccurrenceItem[];
 }> {
-  try {
-    const params = new URLSearchParams({
-      arabic: word.ar,
-      lemma: word.lem || '',
-      limit: '50',
-    });
-    const res = await fetch(`/api/words/occurrences?${params.toString()}`);
-    if (res.ok) {
-      return (await res.json()) as {exactMatches: WordOccurrenceItem[]; lemmaMatches: WordOccurrenceItem[]};
+  const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+  if (isOnline) {
+    try {
+      const params = new URLSearchParams({
+        arabic: word.ar,
+        lemma: word.lem || '',
+        limit: '50',
+      });
+      const res = await fetch(`/api/words/occurrences?${params.toString()}`);
+      if (res.ok) {
+        return (await res.json()) as {exactMatches: WordOccurrenceItem[]; lemmaMatches: WordOccurrenceItem[]};
+      }
+    } catch {
+      // Offline fallback across cached Surahs
     }
-  } catch {
-    // Offline fallback across cached Surahs
+  }
+
+  // Hydrate any offline-saved surahs from IndexedDB into memory so offline occurrence search covers all downloaded surahs
+  if (surahWordsMemCache.size < 114) {
+    const allOffline = await getAllOfflineSurahWords().catch(() => []);
+    for (const row of allOffline) {
+      if (!surahWordsMemCache.has(row.surahId)) {
+        surahWordsMemCache.set(row.surahId, row.data);
+      }
+    }
   }
 
   const targetNorm = normalizeArabicSearch(word.ar);
