@@ -353,14 +353,14 @@ export function SavedAndLearnView({
                       onClick={() => onJumpToWordId(sw.wordId)}
                       className="text-start"
                     >
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-quran-amiri text-2xl font-bold text-[var(--accent-primary)]">{sw.ar}</span>
+                      <div className="flex flex-wrap items-baseline gap-2.5">
+                        <span className="font-quran-amiri text-2xl leading-[2.1] font-bold text-[var(--accent-primary)]">{sw.ar}</span>
                         {wordExplainLang === 'en' && sw.tr && (
                           <span className="text-xs text-[var(--text-secondary)]">{sw.tr}</span>
                         )}
                       </div>
                       {wordExplainLang === 'en' && sw.en && (
-                        <div className="mt-0.5 text-xs font-medium text-[var(--text-primary)]">{sw.en}</div>
+                        <div className="mt-1 text-xs font-medium text-[var(--text-primary)]">{sw.en}</div>
                       )}
                     </button>
                     <button
@@ -371,7 +371,7 @@ export function SavedAndLearnView({
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
-                  <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">{sw.simpleSummary}</p>
+                  <p className="mt-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">{sw.simpleSummary}</p>
                   <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
                     <span className="font-mono-code">{isAr ? toArabicDigits(sw.wordId) : sw.wordId}</span>
                     {sw.root && <span>{formatRootLetters(sw.root)}</span>}
@@ -520,14 +520,14 @@ export function SavedAndLearnView({
             </span>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)] p-5 text-center">
+          <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)] p-5 text-center">
             <div className="text-xs text-[var(--text-secondary)]">{t.vocabPrompt}</div>
-            <div dir="rtl" className="mt-3 font-quran-amiri text-4xl font-bold text-[var(--accent-primary)]">
+            <div dir="rtl" className="py-1 font-quran-amiri text-4xl leading-[2.1] font-bold text-[var(--accent-primary)]">
               {formatRootLetters(currentQuiz.root)}
             </div>
-            <div className="mt-2 flex flex-wrap justify-center gap-2 font-quran-amiri text-xl text-[var(--text-primary)]">
+            <div className="flex flex-wrap justify-center gap-2.5 font-quran-amiri text-xl leading-[2.0] text-[var(--text-primary)]">
               {currentQuiz.sampleLemmas.map((l) => (
-                <span key={l} className="rounded-md bg-[var(--surface-card)] px-2.5 py-0.5 border border-[var(--border-subtle)]">
+                <span key={l} className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1">
                   {l}
                 </span>
               ))}

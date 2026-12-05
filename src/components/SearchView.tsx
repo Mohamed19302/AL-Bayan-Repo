@@ -335,15 +335,15 @@ export function SearchView({
           <div className="grid gap-2.5 sm:grid-cols-2">
             {matchingRoots.map((item) => (
               <div key={item.root} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
-                <div className="flex items-baseline justify-between">
-                  <span className="font-quran-amiri text-2xl font-bold text-[var(--accent-primary)]">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-quran-amiri text-2xl leading-[2.1] font-bold text-[var(--accent-primary)]">
                     {formatRootLetters(item.root)}
                   </span>
                   <span className="text-xs text-[var(--text-secondary)]">
                     {isAr ? `${toArabicDigits(item.entry.count)} موضع` : `${item.entry.count} hits`}
                   </span>
                 </div>
-                {item.meaning && <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.meaning}</p>}
+                {item.meaning && <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">{item.meaning}</p>}
                 <div className="mt-2.5 flex flex-wrap gap-1">
                   {item.entry.refs.slice(0, 6).map((wordId) => {
                     const [sId, aNum] = wordId.split(':').map(Number);

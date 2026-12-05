@@ -82,14 +82,17 @@
 
 .font-quran-amiri {
   font-family: 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', serif;
+  line-height: 2.05;
 }
 
 .font-quran-scheherazade {
   font-family: 'Scheherazade New', 'Amiri Quran', serif;
+  line-height: 1.95;
 }
 
 .font-quran-naskh {
   font-family: 'Noto Naskh Arabic', 'Scheherazade New', serif;
+  line-height: 1.85;
 }
 
 .font-display {
@@ -102,12 +105,12 @@
 
 .mushaf-word {
   display: inline-block;
-  padding: 0.03em 0.11em;
-  margin-inline: 0.03em;
-  margin-block: 0.04em;
+  padding: 0.08em 0.14em;
+  margin-inline: 0.06em;
+  margin-block: 0.12em;
   border-radius: 0.35rem;
   vertical-align: baseline;
-  line-height: 1.68;
+  line-height: 1.95;
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
   cursor: pointer;
 }

@@ -348,8 +348,8 @@ export function WordTafsirPanel({
         <div className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-4 py-3 backdrop-blur sm:px-5 sm:py-4">
           <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[var(--border-subtle)] lg:hidden" aria-hidden="true" />
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
                 <span>
                   {isAr ? `سورة ${surah.nameArabic} · آية ${toArabicDigits(ayah.n)}` : `${surah.nameSimple} ${ayah.k}`}
                 </span>
@@ -358,27 +358,27 @@ export function WordTafsirPanel({
                 </span>
               </div>
               {explainAr ? (
-                <>
-                  <div className="mt-1 flex items-baseline gap-3">
-                    <span dir="rtl" className="font-quran-amiri text-3xl font-bold text-[var(--accent-primary)]">
+                <div className="space-y-2.5 pt-1">
+                  <div className="py-1">
+                    <span dir="rtl" className="inline-block font-quran-amiri text-3xl leading-[2.25] font-bold text-[var(--accent-primary)]">
                       {word.ar}
                     </span>
                   </div>
-                  <div className="mt-1 text-xs font-medium text-[var(--text-secondary)]">
+                  <div className="text-xs font-medium leading-relaxed text-[var(--text-secondary)]">
                     {decodedMorph.posLabel}
                     {word.root ? ` · جذر (${formatRootLetters(word.root)})` : ''}
                   </div>
-                </>
+                </div>
               ) : (
-                <>
-                  <div className="mt-1 flex items-baseline gap-3">
-                    <span dir="rtl" className="font-quran-amiri text-3xl font-bold text-[var(--accent-primary)]">
+                <div className="space-y-2 pt-1">
+                  <div className="flex flex-wrap items-baseline gap-3 py-1">
+                    <span dir="rtl" className="inline-block font-quran-amiri text-3xl leading-[2.25] font-bold text-[var(--accent-primary)]">
                       {word.ar}
                     </span>
                     <span className="text-sm font-medium text-[var(--text-primary)]">{word.tr}</span>
                   </div>
-                  <div className="mt-0.5 text-sm text-[var(--text-secondary)]">{word.en}</div>
-                </>
+                  <div className="text-sm leading-relaxed text-[var(--text-secondary)]">{word.en}</div>
+                </div>
               )}
             </div>
 
@@ -536,18 +536,18 @@ export function WordTafsirPanel({
 
                 {word.root ? (
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)] p-3.5">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-quran-amiri text-2xl font-bold text-[var(--accent-primary)]">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-quran-amiri text-2xl leading-[2.1] font-bold text-[var(--accent-primary)]">
                         {formatRootLetters(word.root)}
                       </span>
                       {word.lem && (
-                        <span className="text-xs text-[var(--text-secondary)]">
+                        <span className="text-xs leading-relaxed text-[var(--text-secondary)]">
                           {isAr ? `الأصل/اللفظ: ${word.lem}` : `Lemma: ${word.lem}`}
                         </span>
                       )}
                     </div>
                     {rootMeaningText && (
-                      <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">{rootMeaningText}</p>
+                      <p className="mt-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">{rootMeaningText}</p>
                     )}
                   </div>
                 ) : (
@@ -638,10 +638,10 @@ export function WordTafsirPanel({
 
                     <div className="border-t border-[var(--border-subtle)] pt-2">
                       <div className="mb-1.5 font-medium text-[var(--text-secondary)]">{t.segmentsBreakdown}</div>
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         {decodedMorph.segmentDetails.map((seg, i) => (
-                          <div key={i} className="flex items-center justify-between gap-2 rounded bg-[var(--surface-card)] px-2.5 py-1">
-                            <span className="font-quran-amiri text-base font-semibold text-[var(--accent-primary)]">{seg.ar}</span>
+                          <div key={i} className="flex items-center justify-between gap-2 rounded bg-[var(--surface-card)] px-2.5 py-1.5">
+                            <span className="font-quran-amiri text-base leading-[2.0] font-semibold text-[var(--accent-primary)]">{seg.ar}</span>
                             <span className="text-[var(--text-secondary)]">{seg.summary}</span>
                           </div>
                         ))}
@@ -749,15 +749,15 @@ export function WordTafsirPanel({
                 {(exactOccurrences.length > 0 || lemmaOccurrences.length > 0) && (
                   <div className="space-y-1.5">
                     <div className="text-xs font-medium text-[var(--text-secondary)]">{t.exactOccurrences}</div>
-                    <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
+                    <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto py-0.5">
                       {[...exactOccurrences, ...lemmaOccurrences].slice(0, 18).map((occ) => (
                         <button
                           key={occ.id}
                           type="button"
                           onClick={() => onJumpToWordId(occ.id)}
-                          className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-2 py-1 text-xs hover:border-[var(--accent-primary)] hover:bg-[var(--accent-soft)]"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-2.5 py-1 text-xs hover:border-[var(--accent-primary)] hover:bg-[var(--accent-soft)]"
                         >
-                          <span className="font-quran-amiri text-sm text-[var(--accent-primary)]">{occ.ar}</span>{' '}
+                          <span className="font-quran-amiri text-sm leading-[2.0] text-[var(--accent-primary)]">{occ.ar}</span>
                           <span className="font-mono-code text-[11px] text-[var(--text-secondary)]">
                             ({isAr || explainAr ? toArabicDigits(occ.verseKey) : occ.verseKey})
                           </span>
@@ -813,7 +813,7 @@ export function WordTafsirPanel({
                         key={lem}
                         type="button"
                         onClick={() => onJumpToVerseKey(ayah.k)}
-                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-2.5 py-1 font-quran-amiri text-base text-[var(--text-primary)]"
+                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3 py-1 font-quran-amiri text-base leading-[2.0] text-[var(--text-primary)]"
                       >
                         {lem}
                       </button>

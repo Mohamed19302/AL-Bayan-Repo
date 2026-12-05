@@ -659,9 +659,9 @@ export function MushafReader({
             top: Math.max(12, hoverPreview.y - 10),
           }}
           dir={wordExplainLang === 'ar' ? 'rtl' : 'ltr'}
-          className="pointer-events-none fixed z-50 hidden max-w-xs -translate-x-1/2 -translate-y-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1.5 text-center shadow-lg md:block"
+          className="pointer-events-none fixed z-50 hidden max-w-xs -translate-x-1/2 -translate-y-full space-y-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 py-2 text-center shadow-lg md:block"
         >
-          <div className="font-quran-amiri text-lg text-[var(--accent-primary)]">{hoverPreview.word.ar}</div>
+          <div className="font-quran-amiri text-lg leading-[2.1] text-[var(--accent-primary)]">{hoverPreview.word.ar}</div>
           <div className="text-[11px] leading-snug text-[var(--text-secondary)]">
             {wordExplainLang === 'ar'
               ? (() => {
@@ -717,7 +717,7 @@ export function MushafReader({
                           ? `${surah.revelationPlace === 'makkah' ? t.makkah : t.madinah} · ${toArabicDigits(surah.versesCount)} ${t.versesCount}`
                           : `${surah.revelationPlace === 'makkah' ? t.makkah : t.madinah} · ${surah.versesCount} ${t.versesCount}`}
                       </span>
-                      <h1 className="font-quran-amiri text-2xl font-bold text-[var(--accent-primary)] sm:text-3xl">
+                      <h1 className="font-quran-amiri text-2xl leading-[2.1] font-bold text-[var(--accent-primary)] sm:text-3xl">
                         {isAr ? `سُورَةُ ${surah.nameArabic}` : `Surah ${surah.nameSimple}`}
                       </h1>
                       <button
@@ -735,7 +735,7 @@ export function MushafReader({
                 {showBismillahBanner && (
                   <div
                     dir="rtl"
-                    className={`${fontClass} py-2 text-center text-2xl text-[var(--text-primary)] sm:text-3xl`}
+                    className={`${fontClass} py-3 text-center text-2xl leading-[2.2] text-[var(--text-primary)] sm:text-3xl`}
                   >
                     {t.bismillah}
                   </div>
@@ -747,8 +747,8 @@ export function MushafReader({
                     dir="rtl"
                     style={{
                       fontSize: `clamp(20px, 5.8vw, ${settings.arabicFontSize}px)`,
-                      lineHeight: Math.max(settings.lineSpacing, 2.2),
-                      wordSpacing: '0.04em',
+                      lineHeight: Math.max(settings.lineSpacing, 2.35),
+                      wordSpacing: '0.06em',
                     }}
                     className={`${fontClass} text-start text-[var(--text-primary)]`}
                   >
@@ -846,8 +846,8 @@ export function MushafReader({
                             dir="rtl"
                             style={{
                               fontSize: `clamp(20px, 5.8vw, ${settings.arabicFontSize}px)`,
-                              lineHeight: Math.max(settings.lineSpacing, 2.2),
-                              wordSpacing: '0.04em',
+                              lineHeight: Math.max(settings.lineSpacing, 2.35),
+                              wordSpacing: '0.06em',
                             }}
                             className={`${fontClass} text-start text-[var(--text-primary)]`}
                           >
