@@ -47,7 +47,9 @@ export default defineConfig(() => {
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}', 'data/*.json'],
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -72,7 +74,16 @@ export default defineConfig(() => {
               handler: 'CacheFirst',
               options: {
                 cacheName: 'quran-data-cache',
-                expiration: {maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 365},
+                expiration: {maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 365},
+                cacheableResponse: {statuses: [0, 200]},
+              },
+            },
+            {
+              urlPattern: /^https:\/\/audio\.qurancdn\.com\/wbw\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'quran-wbw-audio-cache',
+                expiration: {maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 365},
                 cacheableResponse: {statuses: [0, 200]},
               },
             },
