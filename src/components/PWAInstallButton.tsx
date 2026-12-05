@@ -31,11 +31,11 @@ export function PWAInstallButton({language, compact = false}: PWAInstallButtonPr
         className={`flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] font-medium text-white shadow-xs transition hover:opacity-95 ${
           compact ? 'h-8 px-2 text-xs sm:h-9 sm:px-2.5' : 'px-3.5 py-2 text-xs'
         }`}
-        title={isAr ? 'تثبيت أو تحميل التطبيق' : 'Install / Download App'}
+        title={isAr ? 'تثبيت التطبيق' : 'Install App'}
       >
         <Download className="h-3.5 w-3.5 shrink-0" />
         <span className={compact ? 'hidden lg:inline' : ''}>
-          {isAr ? 'تحميل / تثبيت' : 'Install / App'}
+          {isAr ? 'تثبيت التطبيق' : 'Install App'}
         </span>
       </button>
 
@@ -44,7 +44,7 @@ export function PWAInstallButton({language, compact = false}: PWAInstallButtonPr
           <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-2xl sm:p-5">
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
               <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
-                {isAr ? 'تثبيت وتحميل تطبيق البيان' : 'Install & Download Al-Bayan Quran'}
+                {isAr ? 'تثبيت تطبيق البيان للعمل دون إنترنت' : 'Install Al-Bayan Quran App'}
               </h3>
               <button
                 type="button"
@@ -87,27 +87,6 @@ export function PWAInstallButton({language, compact = false}: PWAInstallButtonPr
                       : 'On Android Chrome: tap Menu (⋮) → Install app. On iPhone Safari: tap Share → Add to Home Screen.'}
                   </p>
                 )}
-              </div>
-
-              <div className="rounded-xl border border-[var(--accent-primary)]/30 bg-[var(--accent-soft)]/50 p-3">
-                <div className="font-semibold text-[var(--text-primary)]">
-                  {isAr ? 'ملفات بناء .exe و .apk الأصلية' : 'Native Windows (.exe) & Android (.apk) Build Kit'}
-                </div>
-                <p className="mt-1">
-                  {isAr
-                    ? 'خادم الاستضافة السحابي يعمل على Linux ولا يحتوي على أدوات تصدير Windows (.exe) أو Android SDK (.apk). يمكنك تحميل حزمة البناء الرسمية (.zip) التي تضم إعدادات Electron وCapacitor وسكربتات التصدير بضغطة واحدة أو عبر GitHub Actions:'
-                    : 'This cloud Linux server cannot compile native Windows (.exe) or Android (.apk) binaries directly. Download the official Native Build Kit (.zip) containing Electron (.exe), Capacitor (.apk), build scripts, and GitHub Actions workflow:'}
-                </p>
-                <a
-                  href="/api/downloads/native-build-kit.zip"
-                  download="Al-Bayan-Quran-Native-Build-Kit.zip"
-                  className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-2 font-medium text-white shadow-xs transition hover:opacity-95"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>
-                    {isAr ? 'تحميل حزمة البناء لـ .exe و .apk (.zip)' : 'Download .exe & .apk Build Kit (.zip)'}
-                  </span>
-                </a>
               </div>
             </div>
 
