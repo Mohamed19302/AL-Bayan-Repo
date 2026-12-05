@@ -3,6 +3,7 @@ import type {AppSection, SurahMeta, UILanguage} from '../types/quran';
 import {toArabicDigits} from '../lib/arabic';
 import {UI_COPY} from '../lib/i18n';
 import {IslamicStarLogo} from './IslamicStarLogo';
+import {PWAInstallButton} from './PWAInstallButton';
 
 interface TopBarProps {
   language: UILanguage;
@@ -96,8 +97,10 @@ export function TopBar({
           })}
         </nav>
 
-        {/* Zone 3: Language Switch, Settings & Primary Index Drawer CTA */}
+        {/* Zone 3: Install, Language Switch, Settings & Primary Index Drawer CTA */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <PWAInstallButton language={language} compact />
+
           <button
             type="button"
             onClick={onToggleLanguage}

@@ -155,27 +155,22 @@ export function WordTafsirPanel({
     let cancelled = false;
     setStoredRecord(null);
 
-    const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
-
     // 1. Persisted Word Database Record
-    if (isOnline) {
-      fetch(`/api/explanations/${encodeURIComponent(word.id)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (!cancelled && d?.record) {
-            setStoredRecord(d.record);
-          }
-        })
-        .catch(() => undefined);
-    }
+    fetch(`/api/explanations/${encodeURIComponent(word.id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d?.record) {
+          setStoredRecord(d.record);
+        }
+      })
+      .catch(() => undefined);
 
-    // 2. Classical Verse Tafsirs (IndexedDB cache -> API when online)
+    // 2. Classical Verse Tafsirs (IndexedDB cache -> API)
     const loadTafsirs = async () => {
       const offline = await getOfflineTafsirVerse(ayah.k).catch(() => null);
       if (offline && !cancelled) {
         setVerseTafsirs(offline);
       }
-      if (!isOnline) return;
       try {
         const res = await fetch(`/api/tafsir/verse?verseKey=${encodeURIComponent(ayah.k)}&sources=16,14,15,90,94,91,169`);
         if (res.ok) {

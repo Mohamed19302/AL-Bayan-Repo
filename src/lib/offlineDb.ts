@@ -30,10 +30,6 @@ interface AlBayanDB extends DBSchema {
     key: string;
     value: {verseKey: string; data: Record<string, any>; savedAt: string};
   };
-  coreDatasets: {
-    key: string;
-    value: {id: string; data: any; savedAt: string};
-  };
   userState: {
     key: string;
     value: any;
@@ -44,7 +40,7 @@ let dbPromise: Promise<IDBPDatabase<AlBayanDB>> | null = null;
 
 function getDb(): Promise<IDBPDatabase<AlBayanDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<AlBayanDB>('al-bayan-quran-v2', 2, {
+    dbPromise = openDB<AlBayanDB>('al-bayan-quran-v2', 1, {
       upgrade(db) {
         if (!db.objectStoreNames.contains('surahWords')) {
           db.createObjectStore('surahWords', {keyPath: 'surahId'});
@@ -57,9 +53,6 @@ function getDb(): Promise<IDBPDatabase<AlBayanDB>> {
         }
         if (!db.objectStoreNames.contains('tafsirPassages')) {
           db.createObjectStore('tafsirPassages', {keyPath: 'verseKey'});
-        }
-        if (!db.objectStoreNames.contains('coreDatasets')) {
-          db.createObjectStore('coreDatasets', {keyPath: 'id'});
         }
         if (!db.objectStoreNames.contains('userState')) {
           db.createObjectStore('userState');
@@ -89,23 +82,6 @@ export async function listOfflineSurahIds(): Promise<number[]> {
 export async function clearOfflineSurahWords(): Promise<void> {
   const db = await getDb();
   await db.clear('surahWords');
-}
-
-export async function getAllOfflineSurahWords(): Promise<Array<{surahId: number; data: SurahWordsMap}>> {
-  const db = await getDb();
-  const rows = await db.getAll('surahWords');
-  return rows.map((r) => ({surahId: r.surahId, data: r.data}));
-}
-
-export async function saveOfflineCoreDataset<T>(id: string, data: T): Promise<void> {
-  const db = await getDb();
-  await db.put('coreDatasets', {id, data, savedAt: new Date().toISOString()});
-}
-
-export async function getOfflineCoreDataset<T>(id: string): Promise<T | null> {
-  const db = await getDb();
-  const row = await db.get('coreDatasets', id);
-  return row ? (row.data as T) : null;
 }
 
 export async function saveOfflineTranslation(id: string, data: TranslationDataset): Promise<void> {

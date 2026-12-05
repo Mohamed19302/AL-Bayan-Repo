@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {AudioChapterPayload, AudioTimestampVerse, QuranMetadata, UILanguage} from '../types/quran';
 import {makeWordId} from '../lib/arabic';
-import {getOfflineAudioChapter, listOfflineAudioKeys} from '../lib/offlineDb';
+import {getOfflineAudioChapter} from '../lib/offlineDb';
 import {RECITERS} from '../lib/quranData';
 
 export type RepeatMode = 'off' | 'verse' | 'surah' | 'range';
@@ -125,19 +125,10 @@ export function useQuranAudio(
         objectUrlRef.current = objUrl;
         audioRef.current.src = objUrl;
         audioRef.current.playbackRate = stateRef.current.playbackRate;
-        audioRef.current.load();
         chapterMetaRef.current = offline.meta;
         loadedKeyRef.current = cacheKey;
         setState((prev) => ({...prev, isLoading: false}));
         return offline.meta;
-      }
-
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        throw new Error(
-          language === 'ar'
-            ? 'هذه السورة غير محمّلة للاستماع دون اتصال. حمّلها أولاً من قسم الصوت والعمل دون اتصال.'
-            : 'This Surah is not downloaded for offline playback yet. Download it in Audio & Offline.',
-        );
       }
 
       const res = await fetch(`/api/audio/chapter?reciterId=${reciterId}&chapter=${surahId}`);
@@ -250,59 +241,34 @@ export function useQuranAudio(
         error: null,
       }));
 
-      const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
-      const hasCachedWbw =
-        !isOnline && typeof caches !== 'undefined'
-          ? Boolean(await caches.match(wbwUrl).catch(() => null))
-          : false;
-
-      // 1. Play dedicated isolated single-word Quranic audio recording (online or cached in SW)
-      if (isOnline || hasCachedWbw) {
-        try {
-          if (!wordAudioRef.current) {
-            wordAudioRef.current = new Audio();
-          }
-          const wordAudio = wordAudioRef.current;
-          wordAudio.onended = () => {
-            if (wordRequestSeqRef.current === reqId) {
-              setState((prev) => (prev.activeWordId === wordId ? {...prev, activeWordId: null} : prev));
-            }
-          };
-          wordAudio.onerror = null;
-          wordAudio.src = wbwUrl;
-          wordAudio.playbackRate = stateRef.current.playbackRate;
-          await wordAudio.play();
-          if (wordRequestSeqRef.current !== reqId) {
-            wordAudio.pause();
-          }
-          return;
-        } catch {
-          if (wordRequestSeqRef.current !== reqId) return;
+      // 1. Play dedicated isolated single-word Quranic audio recording
+      try {
+        if (!wordAudioRef.current) {
+          wordAudioRef.current = new Audio();
         }
+        const wordAudio = wordAudioRef.current;
+        wordAudio.onended = () => {
+          if (wordRequestSeqRef.current === reqId) {
+            setState((prev) => (prev.activeWordId === wordId ? {...prev, activeWordId: null} : prev));
+          }
+        };
+        wordAudio.onerror = null;
+        wordAudio.src = wbwUrl;
+        wordAudio.playbackRate = stateRef.current.playbackRate;
+        await wordAudio.play();
+        if (wordRequestSeqRef.current !== reqId) {
+          wordAudio.pause();
+        }
+        return;
+      } catch {
+        if (wordRequestSeqRef.current !== reqId) return;
       }
 
       // 2. Offline / fallback: exact word timestamp slice ONLY (never play from verse start)
-      let meta = await ensureChapterLoaded(stateRef.current.reciterId, surahId);
+      const meta = await ensureChapterLoaded(stateRef.current.reciterId, surahId);
       if (wordRequestSeqRef.current !== reqId) return;
-      let ts = meta?.timestamps.find((t) => t.verse_key === verseKey);
-      let seg = ts?.segments?.find((s) => s[0] === wordPos);
-
-      if ((!meta || !seg || seg.length < 3 || seg[2] <= seg[1]) && !isOnline) {
-        const offlineKeys = await listOfflineAudioKeys().catch(() => []);
-        const candidates = offlineKeys.filter((item) => item.chapter === surahId && item.reciterId !== stateRef.current.reciterId);
-        for (const cand of candidates) {
-          const candOffline = await getOfflineAudioChapter(cand.reciterId, surahId).catch(() => null);
-          const candTs = candOffline?.meta?.timestamps?.find((t) => t.verse_key === verseKey);
-          const candSeg = candTs?.segments?.find((s) => s[0] === wordPos);
-          if (candOffline && candSeg && candSeg.length >= 3 && candSeg[2] > candSeg[1]) {
-            meta = await ensureChapterLoaded(cand.reciterId, surahId);
-            if (wordRequestSeqRef.current !== reqId) return;
-            ts = meta?.timestamps.find((t) => t.verse_key === verseKey);
-            seg = ts?.segments?.find((s) => s[0] === wordPos);
-            break;
-          }
-        }
-      }
+      const ts = meta?.timestamps.find((t) => t.verse_key === verseKey);
+      const seg = ts?.segments?.find((s) => s[0] === wordPos);
 
       if (meta && audioRef.current && seg && seg.length >= 3 && seg[2] > seg[1]) {
         const startSec = Math.max(0, seg[1] / 1000);
@@ -563,7 +529,6 @@ export function useQuranAudio(
     };
 
     const onError = () => {
-      if (!audio.getAttribute('src')) return;
       setState((prev) => ({
         ...prev,
         isPlaying: false,
