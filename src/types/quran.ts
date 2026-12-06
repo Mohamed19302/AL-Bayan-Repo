@@ -278,6 +278,7 @@ export interface AppSettings {
   defaultReciterId: number;
   autoScrollAudio: boolean;
   hoverPreviewWords: boolean;
+  enableWordTafsir: boolean;
 }
 
 export interface WordOccurrenceItem {

@@ -36,6 +36,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_STUDY_PROGRESS,
   loadUserBundle,
+  resetAllAppData,
   saveUserBundle,
   type PersistedUserBundle,
 } from './lib/offlineDb';
@@ -537,6 +538,26 @@ export default function App() {
     }
   };
 
+  const handleResetAllData = async () => {
+    stop();
+    await resetAllAppData();
+    setSettings(DEFAULT_SETTINGS);
+    setBookmarks([]);
+    setHighlights([]);
+    setNotes([]);
+    setSavedWords([]);
+    setHistory([]);
+    setPlaylists([]);
+    setStudyProgress(DEFAULT_STUDY_PROGRESS);
+    setCurrentSurahId(1);
+    setCurrentPage(1);
+    setSelectedAyahKey(null);
+    setSelectedWordState(null);
+    setMemorizationMode(false);
+    setActiveSection('quran');
+    setSettingsOpen(false);
+  };
+
   if (!uthmani || !metadata) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--surface-page)] p-6 text-center">
@@ -655,6 +676,7 @@ export default function App() {
                   primaryTranslationData={primaryTranslationData}
                   comparisonTranslationData={comparisonTranslationData}
                   arabicMuyassarData={arabicMuyassarData}
+                  englishTranslationData={englishTranslationData}
                   curatedAr={curatedAr}
                   rootMeaningsAr={rootMeaningsAr}
                   bookmarks={bookmarks}
@@ -684,11 +706,19 @@ export default function App() {
                   }}
                   onSelectWord={(word, ayah, surah) => {
                     setSelectedAyahKey(ayah.k);
-                    setSelectedWordState({word, ayah, surah});
+                    if (settings.enableWordTafsir) {
+                      setSelectedWordState({word, ayah, surah});
+                    }
                   }}
+                  onSelectAyah={(ayahKey) => setSelectedAyahKey(ayahKey)}
                   onChangePage={navigateToPage}
                   onChangeSurah={navigateToVerse}
-                  onUpdateSettings={(p) => setSettings((prev) => ({...prev, ...p}))}
+                  onUpdateSettings={(p) => {
+                    if (p.enableWordTafsir === false) {
+                      setSelectedWordState(null);
+                    }
+                    setSettings((prev) => ({...prev, ...p}));
+                  }}
                   onToggleBookmark={handleToggleBookmark}
                   onSetHighlight={handleSetHighlight}
                   onSaveNote={handleSaveNote}
@@ -699,7 +729,7 @@ export default function App() {
                 />
               </div>
 
-              {selectedWordState && (
+              {settings.enableWordTafsir && selectedWordState && (
                 <WordTafsirPanel
                   language={settings.language}
                   explanationLanguage={wordExplainLang}
@@ -829,9 +859,15 @@ export default function App() {
         settings={settings}
         uthmani={uthmani}
         onClose={() => setSettingsOpen(false)}
-        onUpdate={(p) => setSettings((prev) => ({...prev, ...p}))}
+        onUpdate={(p) => {
+          if (p.enableWordTafsir === false) {
+            setSelectedWordState(null);
+          }
+          setSettings((prev) => ({...prev, ...p}));
+        }}
         onExportBackup={handleExportBackup}
         onImportBackup={handleImportBackup}
+        onResetAllData={handleResetAllData}
       />
     </div>
   );

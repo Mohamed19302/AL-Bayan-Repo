@@ -11,9 +11,11 @@ import {
   FileText,
   Headphones,
   Image as ImageIcon,
+  Layers,
   Maximize2,
   Minimize2,
   Play,
+  X,
 } from 'lucide-react';
 import {Fragment, useEffect, useMemo, useRef, useState} from 'react';
 import type {
@@ -56,6 +58,7 @@ interface MushafReaderProps {
   primaryTranslationData: TranslationDataset | null;
   comparisonTranslationData: TranslationDataset | null;
   arabicMuyassarData: TranslationDataset | null;
+  englishTranslationData?: TranslationDataset | null;
   curatedAr: Record<string, CuratedTafsirEntry>;
   rootMeaningsAr: Record<string, string>;
   bookmarks: BookmarkItem[];
@@ -66,6 +69,7 @@ interface MushafReaderProps {
   onToggleMemorizationMode: () => void;
   onToggleMemorizedVerse: (verseKey: string) => void;
   onSelectWord: (word: QuranWord, ayah: AyahRaw, surah: SurahMeta) => void;
+  onSelectAyah?: (verseKey: string) => void;
   onChangePage: (page: number) => void;
   onChangeSurah: (surahId: number, ayahNum?: number) => void;
   onUpdateSettings: (partial: Partial<AppSettings>) => void;
@@ -86,17 +90,11 @@ const HIGHLIGHT_BG: Record<HighlightColor, string> = {
   rose: 'bg-rose-200/45 dark:bg-rose-900/35',
 };
 
-type SideTafsirSource = 'local_muyassar' | 'primary' | 14 | 15 | 90 | 91 | 94 | 169;
+type SideTafsirSource = 'local_muyassar' | 169;
 
 const SIDE_TAFSIR_OPTIONS: Array<{id: SideTafsirSource; ar: string; en: string; dir: 'rtl' | 'ltr'}> = [
-  {id: 'local_muyassar', ar: 'التفسير الميسر (يعمل دون اتصال)', en: 'Tafsir al-Muyassar (Arabic · Offline)', dir: 'rtl'},
-  {id: 'primary', ar: 'التفسير / الترجمة المختارة بالإعدادات', en: 'Primary Selected Translation', dir: 'ltr'},
-  {id: 14, ar: 'تفسير ابن كثير', en: 'Tafsir Ibn Kathir (Arabic)', dir: 'rtl'},
-  {id: 15, ar: 'تفسير الطبري', en: 'Tafsir al-Tabari (Arabic)', dir: 'rtl'},
-  {id: 90, ar: 'تفسير القرطبي', en: 'Tafsir al-Qurtubi (Arabic)', dir: 'rtl'},
-  {id: 91, ar: 'تفسير السعدي', en: 'Tafsir al-Sa‘di (Arabic)', dir: 'rtl'},
-  {id: 94, ar: 'تفسير البغوي', en: 'Tafsir al-Baghawi (Arabic)', dir: 'rtl'},
-  {id: 169, ar: 'تفسير ابن كثير (إنجليزي)', en: 'Tafsir Ibn Kathir (English)', dir: 'ltr'},
+  {id: 'local_muyassar', ar: 'التفسير الميسر', en: 'Tafsir al-Muyassar (Arabic)', dir: 'rtl'},
+  {id: 169, ar: 'التفسير الإنجليزي', en: 'English Tafsir', dir: 'ltr'},
 ];
 
 export function MushafReader({
@@ -115,6 +113,7 @@ export function MushafReader({
   primaryTranslationData,
   comparisonTranslationData,
   arabicMuyassarData,
+  englishTranslationData,
   curatedAr,
   rootMeaningsAr,
   bookmarks,
@@ -125,6 +124,7 @@ export function MushafReader({
   onToggleMemorizationMode,
   onToggleMemorizedVerse,
   onSelectWord,
+  onSelectAyah,
   onChangePage,
   onChangeSurah,
   onUpdateSettings,
@@ -140,12 +140,17 @@ export function MushafReader({
   const [internalFullscreen, setInternalFullscreen] = useState(false);
   const [hoverPreview, setHoverPreview] = useState<{word: QuranWord; surahNameAr: string; x: number; y: number} | null>(null);
   const [actionVerseKey, setActionVerseKey] = useState<string | null>(null);
+  const [clickedWordByVerse, setClickedWordByVerse] = useState<Record<string, QuranWord>>({});
+  const [explainOpenVerseKey, setExplainOpenVerseKey] = useState<string | null>(null);
+  const [explainLangTab, setExplainLangTab] = useState<'muyassar' | 'english'>(
+    settings.language === 'ar' ? 'muyassar' : 'english',
+  );
   const [noteDraft, setNoteDraft] = useState('');
   const [editingNoteKey, setEditingNoteKey] = useState<string | null>(null);
   const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
   const [copiedBanner, setCopiedBanner] = useState<string | null>(null);
   const [sideTafsirSource, setSideTafsirSource] = useState<SideTafsirSource>(
-    settings.language === 'ar' ? 'local_muyassar' : 'primary',
+    settings.language === 'ar' ? 'local_muyassar' : 169,
   );
   const [focusedSideVerseKey, setFocusedSideVerseKey] = useState<string | null>(null);
   const [sideTafsirPassages, setSideTafsirPassages] = useState<Record<string, Record<number, VerseTafsirPassage>>>({});
@@ -303,10 +308,10 @@ export function MushafReader({
               try {
                 const res = await fetch(`/api/tafsir/verse?verseKey=${encodeURIComponent(vk)}&sources=${sourceId}`);
                 if (!res.ok) return;
-                const data = (await res.json()) as {passages?: Record<number, VerseTafsirPassage>};
-                if (!data.passages || cancelled) return;
+                const data = (await res.json()) as {tafsirs?: Record<number, VerseTafsirPassage>};
+                if (!data.tafsirs || cancelled) return;
                 const offlinePrev = (await getOfflineTafsirVerse(vk).catch(() => null)) || {};
-                const merged = {...offlinePrev, ...data.passages};
+                const merged = {...offlinePrev, ...data.tafsirs};
                 saveOfflineTafsirVerse(vk, merged).catch(() => undefined);
                 setSideTafsirPassages((prev) => ({
                   ...prev,
@@ -417,6 +422,50 @@ export function MushafReader({
     setActionVerseKey(null);
   };
 
+  const loadEnglishTafsirForVerse = async (verseKey: string) => {
+    if (sideTafsirPassages[verseKey]?.[169]) return;
+    const offline = await getOfflineTafsirVerse(verseKey).catch(() => null);
+    if (offline?.[169]) {
+      setSideTafsirPassages((prev) => ({
+        ...prev,
+        [verseKey]: {...(prev[verseKey] || {}), ...(offline as Record<number, VerseTafsirPassage>)},
+      }));
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    try {
+      const res = await fetch(`/api/tafsir/verse?verseKey=${encodeURIComponent(verseKey)}&sources=169`);
+      if (!res.ok) return;
+      const data = (await res.json()) as {tafsirs?: Record<number, VerseTafsirPassage>};
+      if (!data.tafsirs) return;
+      const merged = {...(offline || {}), ...data.tafsirs};
+      saveOfflineTafsirVerse(verseKey, merged).catch(() => undefined);
+      setSideTafsirPassages((prev) => ({
+        ...prev,
+        [verseKey]: {...(prev[verseKey] || {}), ...(merged as Record<number, VerseTafsirPassage>)},
+      }));
+    } catch {
+      // Fallback handled cleanly
+    }
+  };
+
+  const handleAyahTap = (ayah: AyahRaw, _surah: SurahMeta, word?: QuranWord) => {
+    setFocusedSideVerseKey(ayah.k);
+    onSelectAyah?.(ayah.k);
+    if (word) {
+      setClickedWordByVerse((prev) => ({...prev, [ayah.k]: word}));
+      setActionVerseKey(ayah.k);
+      if (explainOpenVerseKey && explainOpenVerseKey !== ayah.k) {
+        setExplainOpenVerseKey(null);
+      }
+    } else {
+      setActionVerseKey((prev) => (prev === ayah.k ? null : ayah.k));
+      if (explainOpenVerseKey && explainOpenVerseKey !== ayah.k) {
+        setExplainOpenVerseKey(null);
+      }
+    }
+  };
+
   const renderInteractiveWords = (ayah: AyahRaw, surah: SurahMeta) => {
     const words = surahWordsCache[surah.id]?.[ayah.k];
     const isHidden = memorizationMode && !revealedKeys[ayah.k];
@@ -435,11 +484,24 @@ export function MushafReader({
     }
 
     if (!words || words.length === 0) {
-      return <span>{stripLeadingBismillah(surah.id, ayah.n, ayah.t)}</span>;
+      return (
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleAyahTap(ayah, surah);
+          }}
+          className="cursor-pointer"
+        >
+          {stripLeadingBismillah(surah.id, ayah.n, ayah.t)}
+        </span>
+      );
     }
 
     return words.map((word, index) => {
-      const isSelected = selectedWordId === word.id;
+      const isSelected = settings.enableWordTafsir && selectedWordId === word.id;
+      const isClickedInMenu = actionVerseKey === ayah.k && clickedWordByVerse[ayah.k]?.id === word.id;
       const isAudioWord = activeAudioWordId === word.id;
       return (
         <Fragment key={word.id}>
@@ -449,21 +511,21 @@ export function MushafReader({
             data-word-id={word.id}
             onClick={(e) => {
               e.stopPropagation();
-              onSelectWord(word, ayah, surah);
+              handleAyahTap(ayah, surah, word);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                onSelectWord(word, ayah, surah);
+                handleAyahTap(ayah, surah, word);
               }
             }}
             onMouseEnter={(e) => {
-              if (!settings.hoverPreviewWords) return;
+              if (!settings.enableWordTafsir || !settings.hoverPreviewWords) return;
               const rect = e.currentTarget.getBoundingClientRect();
               setHoverPreview({word, surahNameAr: surah.nameArabic, x: rect.left + rect.width / 2, y: rect.top});
             }}
             onMouseLeave={() => setHoverPreview(null)}
-            className={`mushaf-word ${isSelected ? 'mushaf-word-selected' : ''} ${
+            className={`mushaf-word ${isSelected || isClickedInMenu ? 'mushaf-word-selected' : ''} ${
               isAudioWord && !isSelected ? 'mushaf-word-audio-active' : ''
             }`}
           >
@@ -483,24 +545,142 @@ export function MushafReader({
 
     if (!isOpen) return null;
 
+    const tappedWord = clickedWordByVerse[ayah.k] || surahWordsCache[surah.id]?.[ayah.k]?.[0];
+    const isExplainOpen = explainOpenVerseKey === ayah.k;
+    const muyassarText = arabicMuyassarData?.verses[ayah.k] || '';
+    const englishTafsirPassage = sideTafsirPassages[ayah.k]?.[169]?.text
+      ?.replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const englishTafsirText =
+      englishTafsirPassage ||
+      englishTranslationData?.verses[ayah.k] ||
+      (comparisonTranslationData?.language === 'en' ? comparisonTranslationData.verses[ayah.k] : '') ||
+      (primaryTranslationData?.language === 'en' ? primaryTranslationData.verses[ayah.k] : '');
+
     return (
       <div
-        className="mt-2 mb-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-xs shadow-md"
+        className="mt-2.5 mb-3.5 rounded-2xl border border-[var(--accent-primary)]/30 bg-[var(--surface-elevated)] p-3.5 text-xs shadow-lg"
         dir={isAr ? 'rtl' : 'ltr'}
       >
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* Header with Ayah & optional tapped word */}
+        <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)]/80 pb-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[var(--accent-primary)]">
+              {isAr
+                ? `سورة ${surah.nameArabic} · آية ${toArabicDigits(ayah.n)}`
+                : `Surah ${surah.nameSimple} · Ayah ${ayah.n}`}
+            </span>
+            {settings.enableWordTafsir && tappedWord && (
+              <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-0.5 font-quran-amiri text-base leading-[1.9] text-[var(--text-primary)]">
+                {tappedWord.ar}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionVerseKey(null)}
+            aria-label={t.close}
+            className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-card)] hover:text-[var(--text-primary)]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        {/* Primary 3 Choices: Hear it / Explain / Word Tafsir (when enabled) */}
+        <div className="mb-2.5 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
               onPlayFromVerse(surah.id, ayah.n);
               setActionVerseKey(null);
             }}
-            className="flex items-center gap-1 rounded-md bg-[var(--accent-primary)] px-2.5 py-1.5 font-medium text-white"
+            className="flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-2 font-medium text-white shadow-2xs hover:opacity-95"
           >
             <Play className="h-3.5 w-3.5" />
-            <span>{t.playVerseAudio}</span>
+            <span>{t.hearAyah}</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              const nextOpen = isExplainOpen ? null : ayah.k;
+              setExplainOpenVerseKey(nextOpen);
+              if (nextOpen) {
+                loadEnglishTafsirForVerse(ayah.k);
+              }
+            }}
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 font-medium transition ${
+              isExplainOpen
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:bg-[var(--surface-page)]'
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>{t.explainAyah}</span>
+          </button>
+
+          {settings.enableWordTafsir && tappedWord && (
+            <button
+              type="button"
+              onClick={() => {
+                onSelectWord(tappedWord, ayah, surah);
+                setActionVerseKey(null);
+              }}
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--accent-gold)]/55 bg-[var(--accent-gold)]/10 px-3 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--accent-gold)]/20"
+            >
+              <Layers className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
+              <span>{t.wordTafsirBtn}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Inline Ayah Tafsir Explanation (Al-Muyassar & English Tafsir only) */}
+        {isExplainOpen && (
+          <div className="mb-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)]/70 pb-2">
+              <div className="flex rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setExplainLangTab('muyassar')}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    explainLangTab === 'muyassar'
+                      ? 'bg-[var(--accent-primary)] font-medium text-white'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {isAr ? 'التفسير الميسر' : 'Tafsir al-Muyassar'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExplainLangTab('english');
+                    loadEnglishTafsirForVerse(ayah.k);
+                  }}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    explainLangTab === 'english'
+                      ? 'bg-[var(--accent-primary)] font-medium text-white'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {isAr ? 'التفسير الإنجليزي' : 'English Tafsir'}
+                </button>
+              </div>
+            </div>
+            <p
+              dir={explainLangTab === 'muyassar' ? 'rtl' : 'ltr'}
+              style={{fontSize: `${settings.translationFontSize}px`}}
+              className="leading-relaxed text-[var(--text-primary)]"
+            >
+              {explainLangTab === 'muyassar'
+                ? muyassarText || (isAr ? 'التفسير غير متوفر.' : 'Muyassar tafsir unavailable.')
+                : englishTafsirText || (isAr ? 'جارٍ تحميل التفسير الإنجليزي...' : 'Loading English Tafsir...')}
+            </p>
+          </div>
+        )}
+
+        {/* Secondary Study Tools */}
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)]/70 pt-2">
           <button
             type="button"
             onClick={() => onToggleBookmark(ayah, surah.id)}
@@ -796,7 +976,7 @@ export function MushafReader({
       )}
 
       {/* Hover Tooltip Preview on Desktop */}
-      {hoverPreview && settings.hoverPreviewWords && (
+      {hoverPreview && settings.enableWordTafsir && settings.hoverPreviewWords && (
         <div
           style={{
             left:
@@ -862,7 +1042,9 @@ export function MushafReader({
         </div>
 
         {/* Gentle First-Use Guidance */}
-        <p className="no-print mb-5 text-center text-xs text-[var(--text-secondary)]">{t.tapWordHint}</p>
+        <p className="no-print mb-5 text-center text-xs text-[var(--text-secondary)]">
+          {settings.enableWordTafsir ? t.tapWordHint : t.tapAyahHint}
+        </p>
 
         {/* Ayat-Style Split Layout: Quran Ayahs on one side + Synced Tafsir on the other */}
         {settings.readerLayout === 'tafsir_side' ? (
@@ -996,10 +1178,10 @@ export function MushafReader({
                     value={String(sideTafsirSource)}
                     onChange={(e) => {
                       const val = e.target.value;
-                      if (val === 'local_muyassar' || val === 'primary') {
-                        setSideTafsirSource(val);
+                      if (val === 'local_muyassar') {
+                        setSideTafsirSource('local_muyassar');
                       } else {
-                        setSideTafsirSource(Number(val) as SideTafsirSource);
+                        setSideTafsirSource(169);
                       }
                     }}
                     aria-label={t.sideTafsirTitle}
@@ -1037,34 +1219,32 @@ export function MushafReader({
                       const isActiveAudio = activeAudioVerseKey === ayah.k;
                       const isSideFocused = !isActiveAudio && (focusedSideVerseKey === ayah.k || selectedAyahKey === ayah.k);
 
-                      const passage =
-                        typeof sideTafsirSource === 'number' ? sideTafsirPassages[ayah.k]?.[sideTafsirSource] : undefined;
+                      const passage = sideTafsirSource === 169 ? sideTafsirPassages[ayah.k]?.[169] : undefined;
 
                       let bodyText = '';
                       let bodyDir: 'rtl' | 'ltr' = 'rtl';
                       let usedFallback = false;
 
                       if (sideTafsirSource === 'local_muyassar') {
-                        bodyText = arabicMuyassarData?.verses[ayah.k] || primaryTranslationData?.verses[ayah.k] || '';
-                        bodyDir = arabicMuyassarData?.verses[ayah.k]
-                          ? 'rtl'
-                          : primaryTranslationData?.language === 'ar'
-                            ? 'rtl'
-                            : 'ltr';
-                      } else if (sideTafsirSource === 'primary') {
-                        bodyText = primaryTranslationData?.verses[ayah.k] || arabicMuyassarData?.verses[ayah.k] || '';
-                        bodyDir = primaryTranslationData?.language === 'ar' ? 'rtl' : 'ltr';
+                        bodyText = arabicMuyassarData?.verses[ayah.k] || '';
+                        bodyDir = 'rtl';
                       } else if (passage?.text) {
                         bodyText = passage.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-                        bodyDir = sideTafsirSource === 169 ? 'ltr' : 'rtl';
+                        bodyDir = 'ltr';
                       } else {
                         usedFallback = true;
-                        bodyText = arabicMuyassarData?.verses[ayah.k] || primaryTranslationData?.verses[ayah.k] || '';
-                        bodyDir = arabicMuyassarData?.verses[ayah.k]
-                          ? 'rtl'
-                          : primaryTranslationData?.language === 'ar'
-                            ? 'rtl'
-                            : 'ltr';
+                        bodyText =
+                          englishTranslationData?.verses[ayah.k] ||
+                          (comparisonTranslationData?.language === 'en' ? comparisonTranslationData.verses[ayah.k] : '') ||
+                          (primaryTranslationData?.language === 'en' ? primaryTranslationData.verses[ayah.k] : '') ||
+                          arabicMuyassarData?.verses[ayah.k] ||
+                          '';
+                        bodyDir =
+                          englishTranslationData?.verses[ayah.k] ||
+                          comparisonTranslationData?.language === 'en' ||
+                          primaryTranslationData?.language === 'en'
+                            ? 'ltr'
+                            : 'rtl';
                       }
 
                       return (
@@ -1101,9 +1281,9 @@ export function MushafReader({
                                   <span>{t.recitingNow}</span>
                                 </span>
                               )}
-                              {usedFallback && typeof sideTafsirSource === 'number' && !sideTafsirLoading && (
+                              {usedFallback && sideTafsirSource === 169 && !sideTafsirLoading && (
                                 <span className="text-[10px] text-[var(--text-secondary)]">
-                                  ({isAr ? 'الميسر' : 'Muyassar'})
+                                  ({bodyDir === 'ltr' ? (isAr ? 'إنجليزي' : 'English') : isAr ? 'الميسر' : 'Muyassar'})
                                 </span>
                               )}
                             </div>

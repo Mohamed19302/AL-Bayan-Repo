@@ -1,4 +1,4 @@
-import {CheckCircle2, Download, ShieldCheck, Upload, X} from 'lucide-react';
+import {AlertTriangle, CheckCircle2, Download, RotateCcw, ShieldCheck, Upload, X} from 'lucide-react';
 import {useState} from 'react';
 import type {AppSettings, QuranUthmaniDataset, UILanguage} from '../types/quran';
 import {CANONICAL_UTHMANI_SHA256, computeSha256Hex} from '../lib/arabic';
@@ -13,6 +13,7 @@ interface SettingsModalProps {
   onUpdate: (partial: Partial<AppSettings>) => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void;
+  onResetAllData: () => Promise<void> | void;
 }
 
 export function SettingsModal({
@@ -23,10 +24,13 @@ export function SettingsModal({
   onUpdate,
   onExportBackup,
   onImportBackup,
+  onResetAllData,
 }: SettingsModalProps) {
   const isAr = settings.language === 'ar';
   const t = UI_COPY[settings.language];
   const [integrityResult, setIntegrityResult] = useState<'idle' | 'ok' | 'fail'>('idle');
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   if (!open) return null;
 
@@ -211,6 +215,7 @@ export function SettingsModal({
               {isAr ? 'إمكانية الوصول والتفاعل' : 'Accessibility & Interaction'}
             </h3>
             {[
+              {key: 'enableWordTafsir' as const, ar: 'تفعيل تفسير الكلمات (تفسير كل كلمة)', en: 'Enable Word-by-Word Tafsir'},
               {key: 'highContrast' as const, ar: 'وضع التباين العالي', en: 'High Contrast Mode'},
               {key: 'reduceMotion' as const, ar: 'تقليل الحركة والانتقالات', en: 'Reduce Motion'},
               {key: 'hoverPreviewWords' as const, ar: 'معاينة معنى الكلمة عند تمرير المؤشر', en: 'Word Hover Preview on Desktop'},
@@ -275,7 +280,51 @@ export function SettingsModal({
                   }}
                 />
               </label>
+
+              <button
+                type="button"
+                onClick={() => setConfirmResetOpen((v) => !v)}
+                className="flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-medium text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{t.resetAllData}</span>
+              </button>
             </div>
+
+            {confirmResetOpen && (
+              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs">
+                <div className="mb-2 flex items-start gap-2 text-rose-800 dark:text-rose-200">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p className="leading-relaxed">{t.resetConfirmPrompt}</p>
+                </div>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={resetting}
+                    onClick={() => setConfirmResetOpen(false)}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1.5 text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]"
+                  >
+                    {t.cancel}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resetting}
+                    onClick={async () => {
+                      setResetting(true);
+                      try {
+                        await onResetAllData();
+                        setConfirmResetOpen(false);
+                      } finally {
+                        setResetting(false);
+                      }
+                    }}
+                    className="rounded-lg bg-rose-600 px-3 py-1.5 font-medium text-white hover:bg-rose-700 disabled:opacity-60"
+                  >
+                    {resetting ? (isAr ? 'جارٍ المسح...' : 'Resetting...') : t.resetConfirmYes}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Research Attribution & Licensing */}

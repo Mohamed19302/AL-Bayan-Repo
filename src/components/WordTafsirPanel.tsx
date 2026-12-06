@@ -61,13 +61,8 @@ interface WordTafsirPanelProps {
 }
 
 const TAFSIR_TAB_ORDER = [
-  {id: 16, ar: 'الميسر', en: 'Muyassar'},
-  {id: 14, ar: 'ابن كثير', en: 'Ibn Kathir (AR)'},
-  {id: 15, ar: 'الطبري', en: 'al-Tabari'},
-  {id: 90, ar: 'القرطبي', en: 'al-Qurtubi'},
-  {id: 94, ar: 'البغوي', en: 'al-Baghawi'},
-  {id: 91, ar: 'السعدي', en: 'al-Sa‘di'},
-  {id: 169, ar: 'ابن كثير (إنجليزي)', en: 'Ibn Kathir (EN)'},
+  {id: 16, ar: 'التفسير الميسر', en: 'Tafsir al-Muyassar'},
+  {id: 169, ar: 'التفسير الإنجليزي', en: 'English Tafsir (Ibn Kathir)'},
 ];
 
 const hasLatin = (text?: string | null) => Boolean(text && /[A-Za-z]/.test(text));
@@ -177,7 +172,7 @@ export function WordTafsirPanel({
       }
       if (!isOnline) return;
       try {
-        const res = await fetch(`/api/tafsir/verse?verseKey=${encodeURIComponent(ayah.k)}&sources=16,14,15,90,94,91,169`);
+        const res = await fetch(`/api/tafsir/verse?verseKey=${encodeURIComponent(ayah.k)}&sources=16,169`);
         if (res.ok) {
           const data = await res.json();
           if (!cancelled && data?.tafsirs) {
@@ -206,13 +201,9 @@ export function WordTafsirPanel({
 
   // Keep selected tafsir tab aligned with explanation language and availability
   useEffect(() => {
-    if (explainAr && activeTafsirTab === 169) {
-      setActiveTafsirTab(16);
-      return;
-    }
     const keys = Object.keys(verseTafsirs).map(Number);
     if (keys.length > 0 && !verseTafsirs[String(activeTafsirTab)]) {
-      const preferred = explainAr ? [16, 14, 15, 90, 91, 94] : [169, 16, 14, 15, 90, 91, 94];
+      const preferred = explainAr ? [16, 169] : [169, 16];
       const match = preferred.find((id) => Boolean(verseTafsirs[String(id)]));
       if (match) setActiveTafsirTab(match);
     }
@@ -255,8 +246,8 @@ export function WordTafsirPanel({
       `In ${surah.nameSimple} ${ayah.k}, "${word.ar}" (${word.tr}) functions as a ${decodedMorph.wordType}${decodedMorph.caseEnding ? ` (${decodedMorph.caseEnding})` : ''}, conveying "${word.en}" within this verse.`;
 
   const verseTafsirFallback = explainAr
-    ? verseTafsirs['16']?.text || verseTafsirs['14']?.text || verseMuyassarText || ''
-    : verseTafsirs['169']?.text || verseTafsirs['16']?.text || verseTafsirs['14']?.text || verseTranslationPrimary || '';
+    ? verseTafsirs['16']?.text || verseMuyassarText || ''
+    : verseTafsirs['169']?.text || verseTafsirs['16']?.text || verseTranslationPrimary || '';
 
   const tafsirAnalysisText = explainAr
     ? safeStoredAr(storedRecord?.tafsirAnalysisAr) ||
@@ -327,7 +318,7 @@ export function WordTafsirPanel({
     URL.revokeObjectURL(url);
   };
 
-  const visibleTafsirTabs = TAFSIR_TAB_ORDER.filter((tab) => !(explainAr && tab.id === 169));
+  const visibleTafsirTabs = TAFSIR_TAB_ORDER;
   const rawSources =
     (explainAr ? storedRecord?.sourcesAr : storedRecord?.sourcesEn) ||
     storedRecord?.sources ||

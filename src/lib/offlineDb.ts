@@ -171,6 +171,40 @@ export async function getOfflineTafsirVerse(verseKey: string): Promise<Record<st
   return row ? row.data : null;
 }
 
+export async function resetAllAppData(): Promise<void> {
+  const db = await getDb();
+  await Promise.all([
+    db.clear('surahWords'),
+    db.clear('translations'),
+    db.clear('audioChapters'),
+    db.clear('tafsirPassages'),
+    db.clear('coreDatasets'),
+    db.clear('userState'),
+  ]);
+  try {
+    localStorage.clear();
+  } catch {
+    // ignore
+  }
+  try {
+    sessionStorage.clear();
+  } catch {
+    // ignore
+  }
+  if (typeof caches !== 'undefined') {
+    try {
+      const names = await caches.keys();
+      await Promise.all(
+        names
+          .filter((n) => n.includes('quran-data') || n.includes('quran-wbw'))
+          .map((n) => caches.delete(n)),
+      );
+    } catch {
+      // ignore
+    }
+  }
+}
+
 export interface PersistedUserBundle {
   settings: AppSettings;
   bookmarks: BookmarkItem[];
@@ -200,6 +234,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultReciterId: 7,
   autoScrollAudio: true,
   hoverPreviewWords: true,
+  enableWordTafsir: true,
 };
 
 export const DEFAULT_STUDY_PROGRESS: StudyProgress = {
