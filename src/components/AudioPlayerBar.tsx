@@ -1,6 +1,7 @@
 import {
   Clock,
   Headphones,
+  Loader2,
   Pause,
   Play,
   Repeat,
@@ -123,10 +124,16 @@ export function AudioPlayerBar({
               type="button"
               onClick={onTogglePlay}
               disabled={audioState.isLoading}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white shadow-sm hover:opacity-95 disabled:opacity-50 sm:h-9 sm:w-9"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white shadow-sm hover:opacity-95 disabled:opacity-60 sm:h-9 sm:w-9"
               aria-label={audioState.isPlaying ? 'Pause' : 'Play'}
             >
-              {audioState.isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              {audioState.isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : audioState.isPlaying ? (
+                <Pause className="h-4 w-4" />
+              ) : (
+                <Play className="h-4 w-4" />
+              )}
             </button>
             <button
               type="button"

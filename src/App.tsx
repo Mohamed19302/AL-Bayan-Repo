@@ -249,7 +249,7 @@ export default function App() {
   useEffect(() => {
     if (!uthmani) return;
     const surahIdsToLoad = new Set<number>([currentSurahId]);
-    if (settings.readerLayout === 'mushaf') {
+    if (settings.readerLayout === 'mushaf' || settings.readerLayout === 'tafsir_side') {
       for (const s of uthmani.surahs) {
         if (s.ayahs.some((a) => a.p === currentPage)) {
           surahIdsToLoad.add(s.id);
@@ -400,7 +400,7 @@ export default function App() {
     setSleepTimer,
     nextVerse,
     prevVerse,
-  } = useQuranAudio(metadata, settings.defaultReciterId, settings.language, navigateToVerse);
+  } = useQuranAudio(metadata, settings.defaultReciterId, settings.language, navigateToVerse, currentSurahId);
 
   const currentSurahMeta = useMemo(
     () => metadata?.surahs.find((s) => s.id === currentSurahId),
@@ -744,6 +744,7 @@ export default function App() {
             onRemoveSavedWord={(id) => setSavedWords((prev) => prev.filter((sw) => sw.wordId !== id))}
             onUpdateStudyProgress={(p) => setStudyProgress((prev) => ({...prev, ...p}))}
             onPlayRange={(sId, start, end) => {
+              setAudioBarVisible(true);
               setRepeatMode('range');
               setRangeBounds(start, end);
               playVerse(sId, start);
@@ -763,11 +764,13 @@ export default function App() {
               setSettings((prev) => ({...prev, defaultReciterId: id}));
             }}
             onPlaySurah={(sId, rId) => {
+              setAudioBarVisible(true);
               setActiveSection('quran');
               navigateToVerse(sId, 1);
               playSurah(sId, rId);
             }}
             onPlayRange={(sId, start, end) => {
+              setAudioBarVisible(true);
               setActiveSection('quran');
               navigateToVerse(sId, start);
               setRepeatMode('range');

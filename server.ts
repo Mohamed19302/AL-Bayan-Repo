@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import express, {type NextFunction, type Request, type Response} from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {Readable} from 'node:stream';
 import {createServer as createViteServer} from 'vite';
 
 dotenv.config();
@@ -484,7 +485,7 @@ async function startServer() {
       ? data.audio_file.audio_url.replace(/([^:]\/)\/+/g, '$1')
       : '';
 
-    if (!normalizedUrl || !Array.isArray(data?.audio_file?.timestamps) || data.audio_file.timestamps.length === 0) {
+    if (!normalizedUrl) {
       return res.status(502).json({error: 'Audio metadata unavailable offline or upstream'});
     }
 
@@ -492,8 +493,8 @@ async function startServer() {
       reciterId,
       chapter,
       audioUrl: normalizedUrl,
-      fileSize: data.audio_file.file_size || 0,
-      timestamps: data.audio_file.timestamps || [],
+      fileSize: data?.audio_file?.file_size || 0,
+      timestamps: data?.audio_file?.timestamps || [],
       cachedAt: new Date().toISOString(),
     };
     await fs.writeFile(cacheFile, JSON.stringify(payload), 'utf-8').catch(() => undefined);
@@ -540,13 +541,13 @@ async function startServer() {
         ? data.audio_file.audio_url.replace(/([^:]\/)\/+/g, '$1')
         : '';
 
-      if (audioUrl && Array.isArray(data?.audio_file?.timestamps) && data.audio_file.timestamps.length > 0) {
+      if (audioUrl) {
         const payload = {
           reciterId,
           chapter,
           audioUrl,
-          fileSize: data.audio_file.file_size || 0,
-          timestamps: data.audio_file.timestamps || [],
+          fileSize: data?.audio_file?.file_size || 0,
+          timestamps: data?.audio_file?.timestamps || [],
           cachedAt: new Date().toISOString(),
         };
         await fs.writeFile(cacheFile, JSON.stringify(payload), 'utf-8').catch(() => undefined);
@@ -577,20 +578,37 @@ async function startServer() {
     }
 
     try {
-      const upstream = await fetch(parsedUrl.toString(), {signal: AbortSignal.timeout(60000)});
-      if (!upstream.ok) {
+      const upstreamHeaders: Record<string, string> = {};
+      if (typeof req.headers.range === 'string' && req.headers.range.trim()) {
+        upstreamHeaders.Range = req.headers.range;
+      }
+
+      const upstream = await fetch(parsedUrl.toString(), {
+        headers: upstreamHeaders,
+        signal: AbortSignal.timeout(60000),
+      });
+      if (!upstream.ok && upstream.status !== 206) {
         return res.status(502).json({error: `Upstream audio returned ${upstream.status}`});
       }
-      const contentType = upstream.headers.get('content-type') || 'audio/mpeg';
+
+      res.status(upstream.status === 206 ? 206 : 200);
+      res.setHeader('Content-Type', upstream.headers.get('content-type') || 'audio/mpeg');
       const contentLength = upstream.headers.get('content-length');
-      res.setHeader('Content-Type', contentType);
-      if (contentLength) {
-        res.setHeader('Content-Length', contentLength);
-      }
+      if (contentLength) res.setHeader('Content-Length', contentLength);
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+      res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
       res.setHeader('Cache-Control', 'public, max-age=86400');
 
-      const buf = Buffer.from(await upstream.arrayBuffer());
-      return res.send(buf);
+      if (!upstream.body) {
+        return res.end();
+      }
+      const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
+      nodeStream.on('error', () => {
+        if (!res.headersSent) res.status(502);
+        res.end();
+      });
+      return nodeStream.pipe(res);
     } catch {
       return res.status(502).json({error: 'Failed to stream audio from upstream'});
     }

@@ -198,16 +198,53 @@ export async function loadTranslation(id: string): Promise<TranslationDataset | 
   return data;
 }
 
+export async function fetchChapterAudioMetadata(reciterId: number, chapter: number): Promise<AudioChapterPayload> {
+  try {
+    const res = await fetch(`/api/audio/chapter?reciterId=${reciterId}&chapter=${chapter}`);
+    if (res.ok) {
+      const payload = (await res.json()) as AudioChapterPayload;
+      if (payload?.audioUrl) {
+        payload.audioUrl = payload.audioUrl.replace(/([^:]\/)\/+/g, '$1');
+        return payload;
+      }
+    }
+  } catch {
+    // Fall back directly to api.quran.com (CORS-enabled)
+  }
+
+  const fallbackRes = await fetch(
+    `https://api.quran.com/api/v4/chapter_recitations/${reciterId}/${chapter}?segments=true`,
+  );
+  if (!fallbackRes.ok) {
+    throw new Error(`Audio metadata unavailable (${fallbackRes.status})`);
+  }
+  const raw = (await fallbackRes.json()) as {
+    audio_file?: {
+      audio_url?: string;
+      file_size?: number;
+      timestamps?: AudioChapterPayload['timestamps'];
+    };
+  };
+  const audioUrl = raw?.audio_file?.audio_url
+    ? raw.audio_file.audio_url.replace(/([^:]\/)\/+/g, '$1')
+    : '';
+  if (!audioUrl) {
+    throw new Error('Audio URL unavailable for this reciter');
+  }
+  return {
+    reciterId,
+    chapter,
+    audioUrl,
+    fileSize: raw.audio_file?.file_size || 0,
+    timestamps: raw.audio_file?.timestamps || [],
+  };
+}
+
 export async function downloadAudioChapterOffline(reciterId: number, chapter: number): Promise<void> {
   const existing = await getOfflineAudioChapter(reciterId, chapter).catch(() => null);
   if (existing) return;
 
-  const res = await fetch(`/api/audio/chapter?reciterId=${reciterId}&chapter=${chapter}`);
-  if (!res.ok) {
-    const errBody = (await res.json().catch(() => null)) as {error?: string} | null;
-    throw new Error(errBody?.error || `Metadata unavailable (${res.status})`);
-  }
-  const meta = (await res.json()) as AudioChapterPayload;
+  const meta = await fetchChapterAudioMetadata(reciterId, chapter);
 
   let blob: Blob | null = null;
   try {

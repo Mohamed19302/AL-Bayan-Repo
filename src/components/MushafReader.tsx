@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Bookmark,
   CheckCircle2,
   ChevronLeft,
@@ -30,11 +31,13 @@ import type {
   SurahWordsMap,
   TranslationDataset,
   UILanguage,
+  VerseTafsirPassage,
 } from '../types/quran';
 import {SAJDAH_VERSE_KEYS, stripLeadingBismillah, toArabicDigits} from '../lib/arabic';
 import {buildArabicWordExplanation} from '../lib/arabicWordExplainer';
 import {UI_COPY} from '../lib/i18n';
 import {decodeWordMorphology} from '../lib/morphology';
+import {getOfflineTafsirVerse, saveOfflineTafsirVerse} from '../lib/offlineDb';
 import {generateVerseShareCardPng} from '../lib/shareCard';
 
 interface MushafReaderProps {
@@ -82,6 +85,19 @@ const HIGHLIGHT_BG: Record<HighlightColor, string> = {
   rose: 'bg-rose-200/45 dark:bg-rose-900/35',
 };
 
+type SideTafsirSource = 'local_muyassar' | 'primary' | 14 | 15 | 90 | 91 | 94 | 169;
+
+const SIDE_TAFSIR_OPTIONS: Array<{id: SideTafsirSource; ar: string; en: string; dir: 'rtl' | 'ltr'}> = [
+  {id: 'local_muyassar', ar: 'التفسير الميسر (يعمل دون اتصال)', en: 'Tafsir al-Muyassar (Arabic · Offline)', dir: 'rtl'},
+  {id: 'primary', ar: 'التفسير / الترجمة المختارة بالإعدادات', en: 'Primary Selected Translation', dir: 'ltr'},
+  {id: 14, ar: 'تفسير ابن كثير', en: 'Tafsir Ibn Kathir (Arabic)', dir: 'rtl'},
+  {id: 15, ar: 'تفسير الطبري', en: 'Tafsir al-Tabari (Arabic)', dir: 'rtl'},
+  {id: 90, ar: 'تفسير القرطبي', en: 'Tafsir al-Qurtubi (Arabic)', dir: 'rtl'},
+  {id: 91, ar: 'تفسير السعدي', en: 'Tafsir al-Sa‘di (Arabic)', dir: 'rtl'},
+  {id: 94, ar: 'تفسير البغوي', en: 'Tafsir al-Baghawi (Arabic)', dir: 'rtl'},
+  {id: 169, ar: 'تفسير ابن كثير (إنجليزي)', en: 'Tafsir Ibn Kathir (English)', dir: 'ltr'},
+];
+
 export function MushafReader({
   settings,
   wordExplainLang,
@@ -126,7 +142,14 @@ export function MushafReader({
   const [editingNoteKey, setEditingNoteKey] = useState<string | null>(null);
   const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
   const [copiedBanner, setCopiedBanner] = useState<string | null>(null);
+  const [sideTafsirSource, setSideTafsirSource] = useState<SideTafsirSource>(
+    settings.language === 'ar' ? 'local_muyassar' : 'primary',
+  );
+  const [focusedSideVerseKey, setFocusedSideVerseKey] = useState<string | null>(null);
+  const [sideTafsirPassages, setSideTafsirPassages] = useState<Record<string, Record<number, VerseTafsirPassage>>>({});
+  const [sideTafsirLoading, setSideTafsirLoading] = useState(false);
   const readerContainerRef = useRef<HTMLDivElement | null>(null);
+  const tafsirScrollRef = useRef<HTMLDivElement | null>(null);
   const isFullscreen = controlledFullscreen ?? internalFullscreen;
 
   const isAr = settings.language === 'ar';
@@ -152,7 +175,7 @@ export function MushafReader({
   // Build visible groups (by Surah slice for current Mushaf page OR full current Surah)
   const visibleSections = useMemo(() => {
     const sections: Array<{surah: SurahMeta; ayahs: AyahRaw[]}> = [];
-    if (settings.readerLayout === 'mushaf') {
+    if (settings.readerLayout === 'mushaf' || settings.readerLayout === 'tafsir_side') {
       for (const s of uthmani.surahs) {
         const matched = s.ayahs.filter((a) => a.p === currentPage);
         if (matched.length > 0) {
@@ -224,6 +247,112 @@ export function MushafReader({
       el.scrollIntoView({behavior: settings.reduceMotion ? 'auto' : 'smooth', block: 'center'});
     }
   }, [activeAudioVerseKey, settings.autoScrollAudio, settings.reduceMotion]);
+
+  // Load classical verse tafsir passages for Side Tafsir mode when a classical book is selected
+  useEffect(() => {
+    if (settings.readerLayout !== 'tafsir_side' || typeof sideTafsirSource !== 'number') {
+      setSideTafsirLoading(false);
+      return;
+    }
+
+    const sourceId = sideTafsirSource;
+    const verseKeys = visibleSections.flatMap((sec) => sec.ayahs.map((a) => a.k));
+    if (verseKeys.length === 0) return;
+
+    let cancelled = false;
+    setSideTafsirLoading(true);
+
+    (async () => {
+      const missingFromNetwork: string[] = [];
+      const loadedBatch: Record<string, Record<number, VerseTafsirPassage>> = {};
+
+      await Promise.all(
+        verseKeys.map(async (vk) => {
+          const existingInState = sideTafsirPassages[vk]?.[sourceId];
+          if (existingInState) return;
+          const offline = await getOfflineTafsirVerse(vk).catch(() => null);
+          if (offline?.[sourceId]) {
+            loadedBatch[vk] = {
+              ...(sideTafsirPassages[vk] || {}),
+              ...(offline as Record<number, VerseTafsirPassage>),
+            };
+          } else {
+            missingFromNetwork.push(vk);
+          }
+        }),
+      );
+
+      if (!cancelled && Object.keys(loadedBatch).length > 0) {
+        setSideTafsirPassages((prev) => ({...prev, ...loadedBatch}));
+      }
+
+      if (missingFromNetwork.length > 0 && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        const CONCURRENCY = 4;
+        for (let i = 0; i < missingFromNetwork.length; i += CONCURRENCY) {
+          if (cancelled) break;
+          const chunk = missingFromNetwork.slice(i, i + CONCURRENCY);
+          await Promise.all(
+            chunk.map(async (vk) => {
+              try {
+                const res = await fetch(`/api/tafsir/verse?verseKey=${encodeURIComponent(vk)}&sources=${sourceId}`);
+                if (!res.ok) return;
+                const data = (await res.json()) as {passages?: Record<number, VerseTafsirPassage>};
+                if (!data.passages || cancelled) return;
+                const offlinePrev = (await getOfflineTafsirVerse(vk).catch(() => null)) || {};
+                const merged = {...offlinePrev, ...data.passages};
+                saveOfflineTafsirVerse(vk, merged).catch(() => undefined);
+                setSideTafsirPassages((prev) => ({
+                  ...prev,
+                  [vk]: {...(prev[vk] || {}), ...(merged as Record<number, VerseTafsirPassage>)},
+                }));
+              } catch {
+                // Offline fallback handled cleanly by UI
+              }
+            }),
+          );
+        }
+      }
+
+      if (!cancelled) {
+        setSideTafsirLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.readerLayout, sideTafsirSource, visibleSections]);
+
+  // Keep the Side Tafsir scrollable column synced with the currently reciting or selected Ayah
+  useEffect(() => {
+    if (settings.readerLayout !== 'tafsir_side') return;
+    const targetKey = (settings.autoScrollAudio && activeAudioVerseKey) || focusedSideVerseKey || selectedAyahKey;
+    if (!targetKey) return;
+    const container = tafsirScrollRef.current;
+    if (!container) return;
+
+    const card = container.querySelector<HTMLElement>(`[data-tafsir-ayah-key="${targetKey}"]`);
+    if (!card) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const targetTop =
+      container.scrollTop + (cardRect.top - containerRect.top) - container.clientHeight / 2 + cardRect.height / 2;
+
+    container.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior: settings.reduceMotion ? 'auto' : 'smooth',
+    });
+  }, [
+    settings.readerLayout,
+    settings.autoScrollAudio,
+    settings.reduceMotion,
+    activeAudioVerseKey,
+    focusedSideVerseKey,
+    selectedAyahKey,
+    currentPage,
+  ]);
 
   const toggleFullscreen = () => {
     if (onToggleFullscreen) {
@@ -501,7 +630,9 @@ export function MushafReader({
       className={
         isFullscreen
           ? 'mx-auto w-full max-w-none pb-36 sm:pb-28'
-          : 'mx-auto w-full max-w-[920px] pb-36 sm:pb-24'
+          : settings.readerLayout === 'tafsir_side'
+            ? 'mx-auto w-full max-w-[1360px] pb-36 sm:pb-24'
+            : 'mx-auto w-full max-w-[920px] pb-36 sm:pb-24'
       }
     >
       {/* Compact Quiet Reading Controls Ribbon */}
@@ -511,7 +642,7 @@ export function MushafReader({
         }`}
       >
         <div className="flex items-center gap-1">
-          {settings.readerLayout === 'mushaf' ? (
+          {settings.readerLayout === 'mushaf' || settings.readerLayout === 'tafsir_side' ? (
             <>
               <button
                 type="button"
@@ -567,6 +698,7 @@ export function MushafReader({
           <div className="flex flex-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] p-0.5">
             {([
               {id: 'mushaf', label: t.layoutMushaf},
+              {id: 'tafsir_side', label: t.layoutTafsirSide},
               {id: 'surah_pages', label: t.layoutSurahPages},
               {id: 'verse', label: t.layoutVerse},
             ] as const).map((item) => (
@@ -725,7 +857,288 @@ export function MushafReader({
         {/* Gentle First-Use Guidance */}
         <p className="no-print mb-5 text-center text-xs text-[var(--text-secondary)]">{t.tapWordHint}</p>
 
-        {/* Surah Sections */}
+        {/* Ayat-Style Split Layout: Quran Ayahs on one side + Synced Tafsir on the other */}
+        {settings.readerLayout === 'tafsir_side' ? (
+          <div className={`grid items-start gap-5 ${isFullscreen ? 'md:grid-cols-12' : 'lg:grid-cols-12'}`}>
+            {/* Side 1: Mushaf Page Ayahs */}
+            <div className={`${isFullscreen ? 'md:col-span-7' : 'lg:col-span-7'} space-y-6`}>
+              {visibleSections.map(({surah, ayahs}) => {
+                const startsAtVerseOne = ayahs[0]?.n === 1;
+                const showBismillahBanner = startsAtVerseOne && surah.bismillahPre;
+
+                return (
+                  <section key={surah.id} className="space-y-4">
+                    {startsAtVerseOne && (
+                      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)]/70 px-3 py-2.5 text-center sm:px-4">
+                        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--text-secondary)] sm:justify-between">
+                          <span>
+                            {isAr
+                              ? `${surah.revelationPlace === 'makkah' ? t.makkah : t.madinah} · ${toArabicDigits(surah.versesCount)} ${t.versesCount}`
+                              : `${surah.revelationPlace === 'makkah' ? t.makkah : t.madinah} · ${surah.versesCount} ${t.versesCount}`}
+                          </span>
+                          <h1 className="font-quran-amiri text-2xl leading-[2.1] font-bold text-[var(--accent-primary)] sm:text-3xl">
+                            {isAr ? `سُورَةُ ${surah.nameArabic}` : `Surah ${surah.nameSimple}`}
+                          </h1>
+                          <button
+                            type="button"
+                            onClick={() => onPlayFromVerse(surah.id, 1)}
+                            className="flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] hover:underline"
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                            <span>{isAr ? 'تلاوة السورة' : 'Play Surah'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {showBismillahBanner && (
+                      <div
+                        dir="rtl"
+                        className={`${fontClass} py-2 text-center text-2xl leading-[2.2] text-[var(--text-primary)] sm:text-3xl`}
+                      >
+                        {t.bismillah}
+                      </div>
+                    )}
+
+                    <div
+                      dir="rtl"
+                      style={{
+                        fontSize: `clamp(20px, 4.6vw, ${settings.arabicFontSize}px)`,
+                        lineHeight: Math.max(settings.lineSpacing, 2.35),
+                        wordSpacing: '0.06em',
+                      }}
+                      className={`${fontClass} ${isFullscreen ? 'text-justify' : 'text-start'} text-[var(--text-primary)]`}
+                    >
+                      {ayahs.map((ayah) => {
+                        const hlColor = highlightMap.get(ayah.k);
+                        const isActiveAudio = activeAudioVerseKey === ayah.k;
+                        const isSideFocused = !isActiveAudio && (focusedSideVerseKey === ayah.k || selectedAyahKey === ayah.k);
+                        const isSajdah = SAJDAH_VERSE_KEYS.has(ayah.k);
+
+                        return (
+                          <Fragment key={ayah.k}>
+                            <span
+                              data-ayah-key={ayah.k}
+                              className={`inline rounded-lg px-1 py-0.5 transition-all ${
+                                hlColor ? HIGHLIGHT_BG[hlColor] : ''
+                              } ${
+                                isActiveAudio
+                                  ? 'bg-[var(--accent-soft)] ring-2 ring-[var(--accent-primary)]/50 shadow-2xs'
+                                  : isSideFocused
+                                    ? 'bg-amber-500/12 ring-1 ring-amber-500/45'
+                                    : ''
+                              }`}
+                            >
+                              {renderInteractiveWords(ayah, surah)}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setFocusedSideVerseKey(ayah.k);
+                                  setActionVerseKey(actionVerseKey === ayah.k ? null : ayah.k);
+                                }}
+                                title={isAr ? `خيارات الآية ${ayah.n}` : `Ayah ${ayah.n} options`}
+                                className={`mx-0.5 inline-flex items-center justify-center whitespace-nowrap rounded-full px-0.5 text-[0.62em] font-normal transition ${
+                                  isActiveAudio || bookmarkSet.has(ayah.k)
+                                    ? 'font-bold text-[var(--accent-primary)]'
+                                    : 'text-[var(--accent-gold)] hover:bg-[var(--surface-elevated)]'
+                                }`}
+                              >
+                                ﴿{toArabicDigits(ayah.n)}﴾{isSajdah ? ' ۩' : ''}
+                              </button>
+                            </span>{' '}
+                            {renderVerseActionsMenu(ayah, surah)}
+                          </Fragment>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+
+            {/* Side 2: Synced Verse Tafsir Pane (Highlights & Scrolls in Sync with Recitation) */}
+            <aside
+              className={`${
+                isFullscreen ? 'md:col-span-5 md:sticky md:top-14' : 'lg:col-span-5 lg:sticky lg:top-4'
+              } rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-page)]/65 p-3 sm:p-4 shadow-2xs`}
+            >
+              <div className="mb-3 space-y-2 border-b border-[var(--border-subtle)] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                    <BookOpen className="h-4 w-4 text-[var(--accent-primary)]" />
+                    <span>{t.sideTafsirTitle}</span>
+                  </div>
+                  {activeAudioVerseKey && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-primary)]">
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent-primary)]" />
+                      <span>
+                        {t.recitingNow} ·{' '}
+                        {isAr
+                          ? activeAudioVerseKey
+                              .split(':')
+                              .map((part) => toArabicDigits(Number(part)))
+                              .join(':')
+                          : activeAudioVerseKey}
+                      </span>
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <select
+                    value={String(sideTafsirSource)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'local_muyassar' || val === 'primary') {
+                        setSideTafsirSource(val);
+                      } else {
+                        setSideTafsirSource(Number(val) as SideTafsirSource);
+                      }
+                    }}
+                    aria-label={t.sideTafsirTitle}
+                    className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+                  >
+                    {SIDE_TAFSIR_OPTIONS.map((opt) => (
+                      <option key={String(opt.id)} value={String(opt.id)}>
+                        {isAr ? opt.ar : opt.en}
+                      </option>
+                    ))}
+                  </select>
+                  {sideTafsirLoading && (
+                    <span className="shrink-0 text-[11px] text-[var(--text-secondary)]">
+                      {isAr ? 'جارٍ التحميل...' : 'Loading...'}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div
+                ref={tafsirScrollRef}
+                className={`space-y-2.5 overflow-y-auto pe-1 ${
+                  isFullscreen ? 'max-h-[65vh] md:max-h-[calc(100vh-11.5rem)]' : 'max-h-[62vh] lg:max-h-[calc(100vh-11rem)]'
+                }`}
+              >
+                {visibleSections.map(({surah, ayahs}) => (
+                  <Fragment key={`side-tafsir-${surah.id}`}>
+                    {visibleSections.length > 1 && (
+                      <div className="sticky top-0 z-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)]/95 px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary)] backdrop-blur">
+                        {isAr ? `سورة ${surah.nameArabic}` : `Surah ${surah.nameSimple}`}
+                      </div>
+                    )}
+
+                    {ayahs.map((ayah) => {
+                      const isActiveAudio = activeAudioVerseKey === ayah.k;
+                      const isSideFocused = !isActiveAudio && (focusedSideVerseKey === ayah.k || selectedAyahKey === ayah.k);
+
+                      const passage =
+                        typeof sideTafsirSource === 'number' ? sideTafsirPassages[ayah.k]?.[sideTafsirSource] : undefined;
+
+                      let bodyText = '';
+                      let bodyDir: 'rtl' | 'ltr' = 'rtl';
+                      let usedFallback = false;
+
+                      if (sideTafsirSource === 'local_muyassar') {
+                        bodyText = arabicMuyassarData?.verses[ayah.k] || primaryTranslationData?.verses[ayah.k] || '';
+                        bodyDir = arabicMuyassarData?.verses[ayah.k]
+                          ? 'rtl'
+                          : primaryTranslationData?.language === 'ar'
+                            ? 'rtl'
+                            : 'ltr';
+                      } else if (sideTafsirSource === 'primary') {
+                        bodyText = primaryTranslationData?.verses[ayah.k] || arabicMuyassarData?.verses[ayah.k] || '';
+                        bodyDir = primaryTranslationData?.language === 'ar' ? 'rtl' : 'ltr';
+                      } else if (passage?.text) {
+                        bodyText = passage.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+                        bodyDir = sideTafsirSource === 169 ? 'ltr' : 'rtl';
+                      } else {
+                        usedFallback = true;
+                        bodyText = arabicMuyassarData?.verses[ayah.k] || primaryTranslationData?.verses[ayah.k] || '';
+                        bodyDir = arabicMuyassarData?.verses[ayah.k]
+                          ? 'rtl'
+                          : primaryTranslationData?.language === 'ar'
+                            ? 'rtl'
+                            : 'ltr';
+                      }
+
+                      return (
+                        <div
+                          key={`tafsir-card-${ayah.k}`}
+                          data-tafsir-ayah-key={ayah.k}
+                          onClick={() => {
+                            setFocusedSideVerseKey(ayah.k);
+                            const ayahEl = document.querySelector(`[data-ayah-key="${ayah.k}"]`);
+                            ayahEl?.scrollIntoView({behavior: settings.reduceMotion ? 'auto' : 'smooth', block: 'center'});
+                          }}
+                          className={`cursor-pointer rounded-xl border p-3 transition-all ${
+                            isActiveAudio
+                              ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)]/85 ring-2 ring-[var(--accent-primary)]/40 shadow-md'
+                              : isSideFocused
+                                ? 'border-[var(--accent-gold)] bg-[var(--surface-card)] ring-1 ring-[var(--accent-gold)]/40 shadow-xs'
+                                : 'border-[var(--border-subtle)] bg-[var(--surface-card)]/90 hover:border-[var(--accent-primary)]/40 hover:bg-[var(--surface-card)]'
+                          }`}
+                        >
+                          <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`rounded-md px-2 py-0.5 font-mono-code font-semibold ${
+                                  isActiveAudio
+                                    ? 'bg-[var(--accent-primary)] text-white'
+                                    : 'border border-[var(--border-subtle)] bg-[var(--surface-page)] text-[var(--accent-primary)]'
+                                }`}
+                              >
+                                {isAr ? `${toArabicDigits(surah.id)}:${toArabicDigits(ayah.n)}` : ayah.k}
+                              </span>
+                              {isActiveAudio && (
+                                <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-primary)]">
+                                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--accent-primary)]" />
+                                  <span>{t.recitingNow}</span>
+                                </span>
+                              )}
+                              {usedFallback && typeof sideTafsirSource === 'number' && !sideTafsirLoading && (
+                                <span className="text-[10px] text-[var(--text-secondary)]">
+                                  ({isAr ? 'الميسر' : 'Muyassar'})
+                                </span>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFocusedSideVerseKey(ayah.k);
+                                onPlayFromVerse(surah.id, ayah.n);
+                              }}
+                              title={t.playVerseAudio}
+                              aria-label={t.playVerseAudio}
+                              className={`flex h-6 w-6 items-center justify-center rounded-md border transition ${
+                                isActiveAudio
+                                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                                  : 'border-[var(--border-subtle)] bg-[var(--surface-page)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)]'
+                              }`}
+                            >
+                              <Play className="h-3 w-3" />
+                            </button>
+                          </div>
+
+                          <p
+                            dir={bodyDir}
+                            style={{fontSize: `${settings.translationFontSize}px`}}
+                            className={`leading-relaxed ${
+                              isActiveAudio ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            {bodyText || (isAr ? 'جارٍ تحضير التفسير...' : 'Loading tafsir...')}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </Fragment>
+                ))}
+              </div>
+            </aside>
+          </div>
+        ) : (
+        /* Surah Sections */
         <div className="space-y-8">
           {visibleSections.map(({surah, ayahs}) => {
             const startsAtVerseOne = ayahs[0]?.n === 1;
@@ -1122,10 +1535,11 @@ export function MushafReader({
             );
           })}
         </div>
+        )}
 
         {/* Bottom Mushaf Page Navigation Footer */}
         <div className="no-print mt-8 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4 text-xs">
-          {settings.readerLayout === 'mushaf' ? (
+          {settings.readerLayout === 'mushaf' || settings.readerLayout === 'tafsir_side' ? (
             <>
               <button
                 type="button"
