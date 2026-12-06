@@ -91,6 +91,8 @@ export default function App() {
 
   // Fullscreen Quran workspace (native fullscreen + CSS overlay scroll fallback)
   const quranWorkspaceRef = useRef<HTMLDivElement | null>(null);
+  const currentPageRef = useRef(currentPage);
+  currentPageRef.current = currentPage;
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
   const [isCssFullscreen, setIsCssFullscreen] = useState(false);
   const [audioBarVisible, setAudioBarVisible] = useState(true);
@@ -402,6 +404,32 @@ export default function App() {
     prevVerse,
   } = useQuranAudio(metadata, settings.defaultReciterId, settings.language, navigateToVerse, currentSurahId);
 
+  // Automatically flip to the next Mushaf page (and sync Surah) when the reciter moves to an Ayah on another page
+  useEffect(() => {
+    if (!uthmani || !settings.autoScrollAudio) return;
+    if (!audioState.isPlaying || !audioState.activeVerseKey) return;
+
+    const [sIdStr, aNumStr] = audioState.activeVerseKey.split(':');
+    const sId = Number(sIdStr);
+    const aNum = Number(aNumStr);
+    if (!sId || !aNum) return;
+
+    const surahRaw = uthmani.surahs.find((s) => s.id === sId);
+    const ayahRaw = surahRaw?.ayahs.find((a) => a.n === aNum);
+    if (!ayahRaw) return;
+
+    setCurrentSurahId((prev) => (prev === sId ? prev : sId));
+    if (ayahRaw.p !== currentPageRef.current) {
+      currentPageRef.current = ayahRaw.p;
+      setCurrentPage(ayahRaw.p);
+      setStudyProgress((prev) => ({
+        ...prev,
+        pagesReadToday: prev.pagesReadToday + 1,
+        lastActiveDate: new Date().toISOString().slice(0, 10),
+      }));
+    }
+  }, [uthmani, audioState.isPlaying, audioState.activeVerseKey, settings.autoScrollAudio]);
+
   const currentSurahMeta = useMemo(
     () => metadata?.surahs.find((s) => s.id === currentSurahId),
     [metadata, currentSurahId],
@@ -622,6 +650,7 @@ export default function App() {
                   selectedWordId={selectedWordState?.word.id || null}
                   activeAudioVerseKey={audioState.activeVerseKey}
                   activeAudioWordId={audioState.activeWordId}
+                  isAudioPlaying={audioState.isPlaying}
                   surahWordsCache={surahWordsCache}
                   primaryTranslationData={primaryTranslationData}
                   comparisonTranslationData={comparisonTranslationData}

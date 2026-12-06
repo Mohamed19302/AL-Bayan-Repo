@@ -51,6 +51,7 @@ interface MushafReaderProps {
   selectedWordId: string | null;
   activeAudioVerseKey: string | null;
   activeAudioWordId: string | null;
+  isAudioPlaying?: boolean;
   surahWordsCache: Record<number, SurahWordsMap>;
   primaryTranslationData: TranslationDataset | null;
   comparisonTranslationData: TranslationDataset | null;
@@ -109,6 +110,7 @@ export function MushafReader({
   selectedWordId,
   activeAudioVerseKey,
   activeAudioWordId,
+  isAudioPlaying = false,
   surahWordsCache,
   primaryTranslationData,
   comparisonTranslationData,
@@ -150,6 +152,7 @@ export function MushafReader({
   const [sideTafsirLoading, setSideTafsirLoading] = useState(false);
   const readerContainerRef = useRef<HTMLDivElement | null>(null);
   const tafsirScrollRef = useRef<HTMLDivElement | null>(null);
+  const prevAudioVerseKeyRef = useRef<string | null>(null);
   const isFullscreen = controlledFullscreen ?? internalFullscreen;
 
   const isAr = settings.language === 'ar';
@@ -239,14 +242,18 @@ export function MushafReader({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [orderedWords, selectedWordId, onSelectWord]);
 
-  // Auto-scroll active audio verse smoothly
+  // Auto-scroll active audio verse smoothly (including right after an automatic page flip)
   useEffect(() => {
+    const verseChanged = prevAudioVerseKeyRef.current !== activeAudioVerseKey;
+    prevAudioVerseKeyRef.current = activeAudioVerseKey;
     if (!settings.autoScrollAudio || !activeAudioVerseKey) return;
+    if (!verseChanged && !isAudioPlaying) return;
+
     const el = document.querySelector(`[data-ayah-key="${activeAudioVerseKey}"]`);
     if (el) {
       el.scrollIntoView({behavior: settings.reduceMotion ? 'auto' : 'smooth', block: 'center'});
     }
-  }, [activeAudioVerseKey, settings.autoScrollAudio, settings.reduceMotion]);
+  }, [activeAudioVerseKey, currentPage, isAudioPlaying, settings.readerLayout, settings.autoScrollAudio, settings.reduceMotion]);
 
   // Load classical verse tafsir passages for Side Tafsir mode when a classical book is selected
   useEffect(() => {
